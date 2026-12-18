@@ -49,8 +49,8 @@ Pelo terminal: `claude plugin install crinevo-design@crinevo --scope user` (esco
 sozinhos por padrão; ative na aba Marketplaces do `/plugin` se quiser.
 
 **Claude (claude.ai)** — baixe `crinevo-design-v<versão>.zip` nas
-[releases](https://github.com/crinevo-tecnologia/skills/releases) e vá em *Customize → Skills → Add → Upload
-skill*. Nos planos Team e Enterprise, um administrador precisa liberar skills antes.
+[releases](https://github.com/crinevo-tecnologia/skills/releases) e, em *Explorar → Plugins → Adicionar*,
+envie o zip como skill. Nos planos Team e Enterprise, um administrador precisa liberar skills antes.
 
 **Codex** — copie a pasta da skill para um diretório de skills que o Codex lê:
 

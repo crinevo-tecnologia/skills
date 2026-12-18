@@ -49,8 +49,8 @@ Update with `/plugin marketplace update crinevo`. Third-party marketplaces do no
 it on in the Marketplaces tab of `/plugin` if you want it.
 
 **Claude (claude.ai)** — download `crinevo-design-v<version>.zip` from the
-[releases](https://github.com/crinevo-tecnologia/skills/releases), then go to *Customize → Skills → Add →
-Upload skill*. On Team and Enterprise plans an admin must enable skills first.
+[releases](https://github.com/crinevo-tecnologia/skills/releases), then open *Explore → Plugins → Add* and upload
+the zip as a skill. On Team and Enterprise plans an admin must enable skills first.
 
 **Codex** — copy the skill folder into a skills directory Codex reads:
 
