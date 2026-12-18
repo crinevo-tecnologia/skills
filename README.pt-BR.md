@@ -48,9 +48,31 @@ Pelo terminal: `claude plugin install crinevo-design@crinevo --scope user` (esco
 `local`). Para atualizar: `/plugin marketplace update crinevo`. Marketplaces de terceiros não se atualizam
 sozinhos por padrão; ative na aba Marketplaces do `/plugin` se quiser.
 
+*Para um time num projeto* — versione isto no `.claude/settings.json` do projeto:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "crinevo": {
+      "source": { "source": "github", "repo": "crinevo-tecnologia/skills" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "crinevo-design@crinevo": true
+  }
+}
+```
+
+O marketplace é registrado quando cada pessoa confia na pasta do projeto. O `enabledPlugins` não instala o
+plugin sozinho: cada pessoa roda `claude plugin install crinevo-design@crinevo --scope project` uma vez.
+
 **Claude (claude.ai)** — baixe `crinevo-design-v<versão>.zip` nas
 [releases](https://github.com/crinevo-tecnologia/skills/releases) e, em *Explorar → Plugins → Adicionar*,
 envie o zip como skill. Nos planos Team e Enterprise, um administrador precisa liberar skills antes.
+Para atualizar, remova a versão atual e envie o zip novo; substituir a skill no lugar não está documentado.
+Uma skill enviada pelo claude.ai também ficou disponível no Claude Code logado na mesma conta
+(como `/crinevo-design:crinevo-design`).
 
 **Codex** — copie a pasta da skill para um diretório de skills que o Codex lê:
 
