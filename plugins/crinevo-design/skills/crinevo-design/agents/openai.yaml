@@ -1,0 +1,8 @@
+# Optional metadata for Codex. The skill itself is SKILL.md; this file only improves how it is listed.
+interface:
+  display_name: "Crinevo Design"
+  short_description: "Measurable design system to create, audit and restyle web UIs"
+  brand_color: "#465594"
+  default_prompt: "Use $crinevo-design to audit this interface and list what to fix, without editing files."
+policy:
+  allow_implicit_invocation: true

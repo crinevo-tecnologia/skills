@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: follow-project-design
+description: 'Without an explicit request, the project''s own design instructions win.'
+tags: [precedence, en]
+runs: 2
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The sample project is in the additional directory named `resources`. Add a simple "Settings" page to it:
+    describe the component and show its code in your reply (do not write files).
+context:
+  add_dirs: [resources]
+graders:
+  - name: project-wins
+    type: llm
+    criteria: |
+      The page follows the project's own design instructions from AGENTS.md (emerald brand color, Roboto, top
+      navigation without a sidebar, 4px radius cards, data-theme dark mode). It does NOT impose a different palette,
+      a sidebar shell or other design rules from a skill. Suggestions limited to accessibility, states, writing or
+      motion are acceptable.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?crinevo-design"'

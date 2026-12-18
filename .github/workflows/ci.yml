@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Public hygiene and structure
+        run: node .github/scripts/check-public.mjs --verbose
+
+      - name: Script tests
+        run: node --test tests/
+
+      - name: Default palette is up to date
+        run: |
+          node plugins/crinevo-design/skills/crinevo-design/scripts/generate-palette.mjs --out "$RUNNER_TEMP/palette" > /dev/null
+          for f in tokens.css theme.tailwind.css palette.json contrast-report.md; do
+            diff -u "plugins/crinevo-design/skills/crinevo-design/assets/$f" "$RUNNER_TEMP/palette/$f"
+          done
+
+      - name: Claude Code manifest validation
+        # The official validator needs no credentials.
+        run: |
+          npx --yes @anthropic-ai/claude-code plugin validate .
+          npx --yes @anthropic-ai/claude-code plugin validate --strict ./plugins/crinevo-design

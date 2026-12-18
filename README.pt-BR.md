@@ -1,0 +1,124 @@
+# Crinevo Skills
+
+Agent Skills da Crinevo Tecnologia: skills reutilizáveis e opinativas para o Claude e outros agentes compatíveis
+com o padrão aberto [Agent Skills](https://agentskills.io).
+
+[English](README.md)
+
+| Skill | Versão | O que faz |
+|---|---|---|
+| [crinevo-design](plugins/crinevo-design/skills/crinevo-design/SKILL.md) | 1.0.0 | Design system opinativo e mensurável para interfaces web: cria, audita e reestrutura telas |
+
+## crinevo-design
+
+<img src="plugins/crinevo-design/.claude-plugin/icon.png" alt="" width="72" height="72">
+
+Um design system para aplicações web e suas páginas de divulgação, escrito como regras verificáveis. Cada regra
+tem um ID, um valor mensurável (px, ms, razão de contraste) e uma forma de conferência, e o agente faz uma
+autoauditoria contra a checklist antes de dar a tarefa por concluída.
+
+**Modos**
+- **Criar** — telas, fluxos e esqueletos de projetos novos (shell com sidebar recolhível, header e footer;
+  listagens; formulários; sheets e diálogos; estados; landing e telas de acesso).
+- **Auditar** — relatório somente leitura, com achados por ID de regra, evidência, severidade e plano por
+  camada. Nenhum arquivo é alterado.
+- **Aplicar** — reestrutura uma interface existente uma camada por vez (tokens → componentes base → telas), só
+  com a sua aprovação, preservando funcionamento, acessibilidade e traduções.
+
+**Destaques**
+- Temas claro, escuro e sistema; paleta padrão índigo ardósia ou gerada a partir da cor da sua marca, com todos
+  os pares de contraste em WCAG 2.x AA ou melhor.
+- Implementações de referência em CSS custom properties e Tailwind CSS v4.
+- Precedência: sem pedido explícito, as instruções de design do seu projeto prevalecem; com pedido explícito, a
+  skill prevalece só em visual e layout e lista cada conflito.
+- Validação visual opcional no navegador que você escolher, com uma sonda de layout somente leitura (salto de
+  layout, alvos, contraste, movimento, saída de overlays, mutações de DOM na revalidação).
+- O agente conversa no seu idioma e escreve os textos de interface no idioma do projeto.
+
+### Instalação
+
+**Claude Code** — adicione o marketplace uma vez e instale o plugin:
+
+```text
+/plugin marketplace add crinevo-tecnologia/skills
+/plugin install crinevo-design@crinevo
+```
+
+Pelo terminal: `claude plugin install crinevo-design@crinevo --scope user` (escopos: `user`, `project`,
+`local`). Para atualizar: `/plugin marketplace update crinevo`. Marketplaces de terceiros não se atualizam
+sozinhos por padrão; ative na aba Marketplaces do `/plugin` se quiser.
+
+**Claude (claude.ai)** — baixe `crinevo-design-v<versão>.zip` nas
+[releases](https://github.com/crinevo-tecnologia/skills/releases) e vá em *Customize → Skills → Add → Upload
+skill*. Nos planos Team e Enterprise, um administrador precisa liberar skills antes.
+
+**Codex** — copie a pasta da skill para um diretório de skills que o Codex lê:
+
+```bash
+git clone https://github.com/crinevo-tecnologia/skills.git
+cp -R skills/plugins/crinevo-design/skills/crinevo-design ~/.agents/skills/
+```
+
+Use `.agents/skills/` dentro de um repositório para compartilhar com o projeto. Acione com `$crinevo-design` ou
+deixe o Codex escolher pela descrição.
+
+**Outros agentes** compatíveis com Agent Skills — copie `plugins/crinevo-design/skills/crinevo-design` para a
+pasta de skills do agente. A pasta é autossuficiente (licença, aviso, referências, scripts e assets).
+
+### Uso
+
+- "Crie a página de listagem de projetos com busca, filtros e paginação."
+- "Audite esta tela com o crinevo-design e diga o que corrigir." (nenhum arquivo é alterado)
+- "Aplique o crinevo-design neste app." (o agente varre o projeto, lista conflitos e pede aprovação por camada)
+- "Gere a paleta para a cor da marca #0f766e."
+
+Os scripts exigem Node.js 18 ou mais recente e não têm dependências.
+
+A skill é carregada sozinha quando o pedido combina com a descrição dela, e citar "crinevo-design" no pedido já
+basta. Para forçar o uso:
+
+| Ferramenta | Acionamento explícito |
+|---|---|
+| Claude Code (plugin) | `/crinevo-design:crinevo-design` (digite `/crinevo` e escolha na lista) |
+| Claude Code (pasta copiada para `~/.claude/skills/` ou `.claude/skills/`) | `/crinevo-design` |
+| Codex | `$crinevo-design` |
+| Claude (claude.ai) | Peça pelo nome: "use a skill crinevo-design para…" |
+
+### Testado × deve funcionar
+
+| Ambiente | Situação |
+|---|---|
+| Claude Code (plugin) | Testado com `claude plugin eval` (8 casos, com e sem a skill) |
+| Claude (upload no claude.ai) | Testado: upload aceito, aciona em pedido de interface, não aciona em pergunta de backend |
+| Codex | Ainda não testado — release pendente |
+| Outros clientes de Agent Skills | Deve funcionar (não testado) |
+
+## Estrutura do repositório
+
+```text
+.claude-plugin/marketplace.json     marketplace do Claude Code
+plugins/<plugin>/
+  .claude-plugin/plugin.json        manifesto do plugin (a versão fica aqui)
+  CHANGELOG.md
+  evals/                            casos de avaliação do `claude plugin eval` (resultados ficam locais)
+  skills/<skill>/                   a pasta da skill (é o conteúdo do zip da release)
+tests/                              testes dos scripts
+.github/                            CI, workflow de release e verificações do repositório
+```
+
+## Contribuição
+
+Rode as verificações antes de abrir um pull request:
+
+```bash
+node .github/scripts/check-public.mjs --verbose
+node --test tests/
+claude plugin validate --strict ./plugins/crinevo-design
+```
+
+As releases têm tag por skill (`crinevo-design-v1.0.0`); o workflow de release anexa um zip por skill.
+
+## Licença
+
+[Apache License 2.0](LICENSE). Veja o [NOTICE](NOTICE). As fontes recomendadas (Inter e Sora) usam a SIL Open
+Font License 1.1 e não estão incluídas.

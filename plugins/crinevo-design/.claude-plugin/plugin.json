@@ -1,0 +1,13 @@
+{
+  "name": "crinevo-design",
+  "version": "1.0.0",
+  "description": "Opinionated, measurable design system for web interfaces: create screens and project skeletons, audit UIs against verifiable rules (px, ms, contrast ratios) and restyle them in layers after approval.",
+  "author": {
+    "name": "Crinevo Tecnologia",
+    "url": "https://github.com/crinevo-tecnologia"
+  },
+  "homepage": "https://github.com/crinevo-tecnologia/skills/tree/main/plugins/crinevo-design",
+  "repository": "https://github.com/crinevo-tecnologia/skills",
+  "license": "Apache-2.0",
+  "keywords": ["design-system", "ui", "ux", "layout", "accessibility", "wcag", "css", "tailwind", "dark-mode", "audit"]
+}

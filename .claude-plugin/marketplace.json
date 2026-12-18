@@ -1,0 +1,20 @@
+{
+  "name": "crinevo",
+  "owner": {
+    "name": "Crinevo Tecnologia",
+    "url": "https://github.com/crinevo-tecnologia"
+  },
+  "metadata": {
+    "description": "Agent Skills by Crinevo Tecnologia: reusable, opinionated skills for Claude and other agents that support the open Agent Skills standard."
+  },
+  "plugins": [
+    {
+      "name": "crinevo-design",
+      "source": "./plugins/crinevo-design",
+      "description": "Opinionated, measurable design system for web interfaces: create screens and project skeletons, audit UIs against verifiable rules and restyle them in layers.",
+      "version": "1.0.0",
+      "category": "design",
+      "tags": ["design-system", "ui", "ux", "accessibility", "css", "tailwind", "audit"]
+    }
+  ]
+}

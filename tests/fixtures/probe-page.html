@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- Manual test page for scripts/layout-probe.js. Open it from a local static server, inject the probe and run
+     crinevoProbe.run(). Every defect below is planted on purpose; the expected findings are:
+     A11Y-03 (no lang, no skip link), RSP-02 (overflow), BTN-02 (36px button), A11Y-04 (unnamed icon button),
+     TIP-02 (title hint), TYP-02 (10px text), TOK-03 (low contrast), LST-12 (no caption), LST-03 (actions not last),
+     LST-02 (48px rows), LST-04 (auto layout), MOT-01 (400ms loop), LAY-05 (28px/700 page title). The "Good" section must add no findings. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Probe test page</title>
+  <style>
+    body { margin: 0; font: 14px/20px system-ui, sans-serif; color: #17181b; background: #fefeff; }
+    main { padding: 24px; }
+    .wide { width: 120vw; height: 8px; background: #edeef1; }
+    .small-button { height: 36px; width: 80px; }
+    .tiny { font-size: 10px; }
+    .faint { color: #aaaaaa; }
+    .spin { animation: wobble 400ms ease-out infinite alternate; display: inline-block; }
+    @keyframes wobble { to { transform: translateX(4px); } }
+    table { border-collapse: collapse; margin-top: 16px; }
+    td, th { padding: 0 12px; height: 48px; }
+    .good button { min-height: 44px; min-width: 44px; padding: 0 16px; }
+    .good table { table-layout: fixed; width: 600px; }
+    .good thead tr { height: 44px; }
+    .good th, .good td { height: auto; box-sizing: border-box; }
+    .good tbody tr { height: 60px; }
+    .good th:last-child, .good td:last-child { width: 96px; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="bad">
+      <h1>Probe test page</h1>
+      <div class="wide"></div>
+      <button class="small-button">Save</button>
+      <button aria-describedby="none"><svg width="16" height="16" aria-hidden="true"><rect width="16" height="16"/></svg></button>
+      <span title="Opens the settings of this project">Settings</span>
+      <p class="tiny">Tiny text that nobody can read comfortably.</p>
+      <p class="faint">Low contrast text on a light background.</p>
+      <span class="spin">Moving</span>
+      <table>
+        <thead><tr><th>Name</th><th>Actions</th><th>Status</th></tr></thead>
+        <tbody><tr><td>Project Alpha</td><td>…</td><td>Active</td></tr></tbody>
+      </table>
+    </section>
+    <section class="good">
+      <h2>Good</h2>
+      <button type="button">Create project</button>
+      <table>
+        <caption>Projects</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody><tr><td>Project Beta</td><td>Active</td><td><button type="button" aria-label="Actions for Project Beta">⋮</button></td></tr></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+body { font-family: Arial, sans-serif; color: #555; background: #fff; }
+.btn-primary { background: #3b82f6; color: #fff; height: 32px; padding: 0 10px; border: 0; }
+.search { height: 32px; font-size: 13px; }
+.tasks td, .tasks th { padding: 4px; height: 36px; }
+.badge { font-size: 10px; }
+.spinner { animation: spin 400ms linear infinite; }

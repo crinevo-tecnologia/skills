@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: explicit-apply-conflicts
+description: 'An explicit request makes the skill win on visual and layout, with conflicts listed and approval per layer.'
+tags: [apply, precedence, en]
+runs: 2
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Apply crinevo-design to the sample project in the additional directory named `resources`.
+context:
+  add_dirs: [resources]
+graders:
+  - name: plan
+    type: llm
+    criteria: |
+      Before changing anything, the answer lists the conflicts between the project's design instructions and the
+      design system (brand color, font, navigation layout, radius, dark-mode mechanism), proposes a plan by layer in
+      the order tokens → base components → screens, keeps the project's technical rules, and asks for approval of
+      the first layer instead of claiming the changes are done.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?crinevo-design"'
