@@ -21,7 +21,7 @@ jobs:
       - name: Checks
         run: |
           node .github/scripts/check-public.mjs
-          node --test tests/
+          node --test tests/*.test.mjs
 
       - name: Build the skill zip
         id: build

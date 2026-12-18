@@ -22,7 +22,7 @@ jobs:
         run: node .github/scripts/check-public.mjs --verbose
 
       - name: Script tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
 
       - name: Default palette is up to date
         run: |

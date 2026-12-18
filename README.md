@@ -112,7 +112,7 @@ Run the checks before opening a pull request:
 
 ```bash
 node .github/scripts/check-public.mjs --verbose
-node --test tests/
+node --test tests/*.test.mjs
 claude plugin validate --strict ./plugins/crinevo-design
 ```
 
