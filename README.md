@@ -44,9 +44,19 @@ against the checklist before it calls a task done.
 /plugin install crinevo-design@crinevo
 ```
 
-From a shell: `claude plugin install crinevo-design@crinevo --scope user` (scopes: `user`, `project`, `local`).
-Update with `/plugin marketplace update crinevo`. Third-party marketplaces do not auto-update by default; turn
-it on in the Marketplaces tab of `/plugin` if you want it.
+From a shell, run the same two steps:
+
+```bash
+claude plugin marketplace add crinevo-tecnologia/skills
+```
+
+```bash
+claude plugin install crinevo-design@crinevo --scope user
+```
+
+Scopes: `user`, `project`, `local`. Update with `/plugin marketplace update crinevo` (from a shell,
+`claude plugin marketplace update crinevo`). Third-party marketplaces do not auto-update by default; turn it on
+in the Marketplaces tab of `/plugin` if you want it.
 
 *For a team on one project* — commit this to the project's `.claude/settings.json`:
 

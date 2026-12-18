@@ -44,9 +44,19 @@ autoauditoria contra a checklist antes de dar a tarefa por concluída.
 /plugin install crinevo-design@crinevo
 ```
 
-Pelo terminal: `claude plugin install crinevo-design@crinevo --scope user` (escopos: `user`, `project`,
-`local`). Para atualizar: `/plugin marketplace update crinevo`. Marketplaces de terceiros não se atualizam
-sozinhos por padrão; ative na aba Marketplaces do `/plugin` se quiser.
+Pelo terminal, os mesmos dois passos:
+
+```bash
+claude plugin marketplace add crinevo-tecnologia/skills
+```
+
+```bash
+claude plugin install crinevo-design@crinevo --scope user
+```
+
+Escopos: `user`, `project`, `local`. Para atualizar: `/plugin marketplace update crinevo` (no terminal,
+`claude plugin marketplace update crinevo`). Marketplaces de terceiros não se atualizam sozinhos
+por padrão; ative na aba Marketplaces do `/plugin` se quiser.
 
 *Para um time num projeto* — versione isto no `.claude/settings.json` do projeto:
 
