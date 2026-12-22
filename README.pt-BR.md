@@ -126,8 +126,8 @@ interface pode não acioná-la, e as instruções de design do próprio projeto 
 
 | Ambiente | Situação |
 |---|---|
-| Claude Code (plugin) | Testado com `claude plugin eval` (8 casos, com e sem a skill) |
-| Claude (upload no claude.ai) | Testado: upload aceito, aciona em pedido de interface, não aciona em pergunta de backend |
+| Claude Code (plugin) | Testado: a versão 1.1.0 passou em 10 de 10 casos do `claude plugin eval`, com 2 execuções cada (22/12/2026, Claude Opus). Modelos menores não foram avaliados |
+| Claude (upload no claude.ai) | Testado com o zip da 1.0.0: upload aceito, aciona em pedido de interface, não aciona em pergunta de backend. O zip da 1.1.0 tem a mesma estrutura |
 | Codex | Ainda não testado — release pendente |
 | Outros clientes de Agent Skills | Deve funcionar (não testado) |
 

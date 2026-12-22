@@ -125,8 +125,8 @@ may not load it, and a project's own design instructions win. To force it:
 
 | Environment | Status |
 |---|---|
-| Claude Code (plugin) | Tested with `claude plugin eval` (8 cases, with and without the skill) |
-| Claude (claude.ai upload) | Tested: upload accepted, loads on a UI request, stays off on a backend question |
+| Claude Code (plugin) | Tested: version 1.1.0 passed 10 of 10 cases of `claude plugin eval`, 2 runs each (2026-12-22, Claude Opus). Smaller models were not evaluated |
+| Claude (claude.ai upload) | Tested with the 1.0.0 zip: upload accepted, loads on a UI request, stays off on a backend question. The 1.1.0 zip has the same structure |
 | Codex | Not yet tested — release pending |
 | Other Agent Skills clients | Should work (not tested) |
 
