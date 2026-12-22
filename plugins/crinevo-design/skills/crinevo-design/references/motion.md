@@ -83,6 +83,8 @@ CSS and keyframes: [overlays.md](overlays.md) §3 and §4. The close sequence: `
 - **Indicator**: one absolutely positioned element under the tab labels, moved with `translate` and sized with
   `width`/`height`, 200ms ease-out; measured with a `ResizeObserver`; hidden until its first measurement, which never
   animates [MOT-04]. The active tab scrolls into view (`behavior: 'smooth'`, `'instant'` with reduced motion).
+- **List**: as wide as its tabs, never stretched over the page: 4px padding and gap, radius 12, `--color-surface`; tabs 44
+  high, padding 8/16, optional icon 16. On narrow screens it scrolls sideways without a visible scrollbar.
 - **Content**: wrap the panels in a content transition. When the content changes, animate the wrapper `height` from the
   old to the new value with WAAPI, 250ms emphasized, and fade the new content in over 150ms ease-out [MOT-04].
 - While the next content loads (`aria-busy="true"`), hold the current height (never shrink and grow again) and keep the
@@ -90,6 +92,20 @@ CSS and keyframes: [overlays.md](overlays.md) §3 and §4. The close sequence: `
 - Never animate the first measurement, a change caused by the container width (window resize), a wrapper whose nested
   wrapper is already animating, or anything under reduced motion [MOT-09]. Measure an inner element with
   `display: flow-root` so child margins are inside the measured height; set `overflow: hidden` only while animating.
+
+```css
+.c-tabs { position: relative; isolation: isolate; display: flex; gap: 4px; width: fit-content; max-width: 100%; padding: 4px;
+  overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-surface); background: var(--color-surface); }
+.c-tab { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; min-height: var(--target-min); padding: 8px 16px; border: 0;
+  border-radius: var(--radius-control); background: none; color: var(--color-text-secondary); font: 500 0.875rem/1.25rem var(--font-sans);
+  cursor: pointer; transition: color var(--duration-state) var(--ease-out); }
+.c-tab[aria-selected="true"] { color: var(--color-on-action); }
+.c-tabs:not([data-ready]) .c-tab[aria-selected="true"] { background: var(--color-action); }  /* until the indicator is measured */
+.c-tab:focus-visible { outline-offset: -2px; }
+.c-tabs__indicator { position: absolute; top: 4px; left: 0; z-index: -1; height: var(--target-min); border-radius: var(--radius-control);
+  background: var(--color-action); }  /* width and translate from the selected tab's offsetWidth and offsetLeft */
+.c-tabs[data-ready] .c-tabs__indicator { transition: translate var(--duration-state) var(--ease-out), width var(--duration-state) var(--ease-out); }
+```
 
 `heightTransition()` in [implementation-css.md](implementation-css.md) §8 implements all of this.
 The same wrapper smooths any in-place content swap: period selectors, filters inside a card, paginated panels.

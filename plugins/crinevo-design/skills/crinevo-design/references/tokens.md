@@ -116,8 +116,8 @@ the skill ships no font files. The display weights 650 and 750 need variable fon
 
 | Element | Font | Size | Line height | Weight | Other |
 |---|---|---|---|---|---|
-| `h1` | display | `clamp(44px, 5.2vw, 72px)` | 1.09 | 750 | letter-spacing −0.055em; 2 lines, second highlighted |
-| `h2` | display | `clamp(29px, 3vw, 43px)` | 1.19 | 650 | letter-spacing −0.045em |
+| `h1` | display | `clamp(44px, 5.2vw, 72px)` | 1.09 | 750 | letter-spacing −0.03em; 2 lines, second highlighted |
+| `h2` | display | `clamp(29px, 3vw, 43px)` | 1.19 | 650 | letter-spacing −0.02em |
 | Eyebrow | sans | 12px | 16px | 700 | uppercase, letter-spacing 1.6px, `accent` |
 | Lead | sans | 19px | 1.65 | 400 | max width 675px |
 | Section description | sans | 16px | 1.8 | 400 | 20px below the `h2` |
@@ -136,15 +136,15 @@ the skill ships no font files. The display weights 650 and 750 need variable fon
 ## 4. Spacing
 
 Base unit 4px. Steps in use: 2, 4, 8, 12, 16, 20, 24, 32, 40, 64, 80 (the landing also uses 56). Every margin, padding
-and gap is a multiple of 4; 2px only inside title/meta stacks and between navigation items [SPC-01]. With Tailwind's
+and gap is a multiple of 4; 2px only inside title/meta stacks [SPC-01]. With Tailwind's
 default `--spacing: 0.25rem`, `gap-0.5` = 2px, `gap-2` = 8px, `p-5` = 20px, `py-20` = 80px.
 
 | Gap | Tailwind | Where |
 |---|---|---|
-| 2 | `gap-0.5` | title → meta in a stack; between navigation items |
-| 4 | `mt-1`, `p-1`, `gap-1` | `h1` → subtitle; tab list padding and gap; pagination button gap; menu and popover offset |
-| 8 | `gap-2` | label → control → help or error; icon → text in buttons; dialog footer buttons; title → description in overlays |
-| 12 | `gap-3` | header items; sheet footer actions; stacked page header (< 640); menu item icon → text; state panel icon → title |
+| 2 | `gap-0.5` | title → meta in a stack |
+| 4 | `mt-1`, `p-1`, `gap-1` | `h1` → subtitle; tab list padding and gap; between navigation items; menu and popover offset |
+| 8 | `gap-2` | label → control → help or error, stacked; between buttons and pagination controls; icon → text in buttons; dialog footer buttons; title → description in overlays |
+| 12 | `gap-3` | label → field on the same line; header items; sheet footer actions; stacked page header (< 640); menu item icon → text; state panel icon → title |
 | 16 | `gap-4`, `space-y-4` | page rhythm between blocks; between fields; page header → content; card and list item padding; page padding < 768 |
 | 20 | `p-5`, `gap-5` | dialog padding; sheet body padding and gap between its blocks |
 | 24 | `gap-6`, `p-6` | between form sections; page padding ≥ 768; state panel padding |
@@ -152,6 +152,10 @@ default `--spacing: 0.25rem`, `gap-0.5` = 2px, `gap-2` = 8px, `p-5` = 20px, `py-
 | 40 | `mb-10` | landing section header → content |
 | 64 · 80 | `py-16` · `py-20` | landing section rhythm (768–999 · ≥ 1000); 56 below 768 |
 
+- **Nothing sits glued to its neighbor** [SPC-04]. Side by side: at least 8px between two controls and 12px between a
+  label and the field on its line (8 for a checkbox or radio). One above the other: the table above. Only the parts of a
+  single component come closer, never under 4px: navigation items, tabs, segmented options. When the row does not fit,
+  wrap it or drop a secondary part; do not shrink the gap.
 - Use the gap the table gives for each relation; do not invent intermediate values [SPC-02].
 
 ## 5. Radii
@@ -253,6 +257,10 @@ Use them as `max-w-(--sheet-md)`, `h-(--shell-header)` or `var(--content-wide)`.
 | In icon-only buttons, navigation items, row menu triggers | 20px |
 | In state panels (loading, empty, error) | 32px |
 
+- An icon never touches the border of its component [SPC-03]: it keeps the component's inline padding (12px in fields,
+  selects, navigation and menu items, 8px at least in list options); icon-only buttons center it. Replace the arrow of a
+  native select, which the browser draws against the edge (recipe in [forms.md](forms.md)).
+
 ## 11. New rules in this file
 
 | ID | Rule | Verification |
@@ -262,4 +270,6 @@ Use them as `max-w-(--sheet-md)`, `h-(--shell-header)` or `var(--content-wide)`.
 | TOK-10 | Shadows only on floating layers (sm selection bar; lg popover, tooltip, dialog; xl sheet, drawer, menu; showcase landing mockups and pricing card) | S: `box-shadow`/`shadow-*` found only on those components |
 | TYP-05 | One line height per size (12/16, 14/20, 16/24, 18/28, 20/28, 24/32, 30/36); 1.375 only on overlay titles, 1.625 only on descriptions and help; landing values only on landing elements | S/B: computed line height matches the pair or the allowed exception |
 | SPC-02 | Gaps follow the relation map (2 title/meta, 4 h1/subtitle, 8 label/control, 16 page rhythm and fields, 20 sheet body, 24 sections) | B: probe distances equal the map ±1px |
+| SPC-03 | Icons keep the inline padding of their component, never touching its border; native select arrows are replaced | S: every single `<select>` has `appearance: none` and its own chevron; B: probe, icon ≥ 8px from the border |
+| SPC-04 | Neighboring components keep a comfortable distance: ≥ 8px between controls side by side, 12px between a label and the field on its line; parts of one component ≥ 4px | B: probe; `gap()` |
 | RAD-02 | `rounded-full` only on avatars, dots, switch, progress tracks, counters, search pill, eyebrow pill | S: 0 other elements with radius ≥ 9999px |

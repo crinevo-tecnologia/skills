@@ -29,7 +29,7 @@ creating or auditing any screen a person sees before being signed in.
 |---|---|
 | Frame | grid, `min-height: 100dvh`, background `--color-surface`; from 1024px `grid-template-columns: 46% minmax(0, 1fr)` [ACC-01] |
 | Hero | hidden below 1024px; `aside` with `aria-label`; background gradient `--color-background` → `--color-tint`; border-inline-end 1px subtle; inner height `100dvh`, padding 40 (56 from 1536px) |
-| Hero copy | logo link (44px target); eyebrow 12/600 uppercase, tracking 0.1em, secondary, 16px below; title in the display font `clamp(28px, 2.3vw, 44px)` / 1.2, 650, −0.045em, two lines, the second in `--color-accent`; text 16/1.65 secondary (18 from 1280px), 20px below, max-width 480 |
+| Hero copy | logo link (44px target); eyebrow 12/600 uppercase, tracking 0.1em, secondary, 16px below; title in the display font `clamp(28px, 2.3vw, 44px)` / 1.2, 650, −0.02em, two lines, only the second in `--color-accent`; text 16/1.65 secondary (18 from 1280px), 20px below, max-width 480 |
 | Illustration | bottom right, width min(100%, 752px, 54dvh); `aria-hidden`; hidden when the viewport is under 640px (40rem) high |
 | Top bar | padding 16 (40 inline from 640px); logo at the left only below 1024px; preferences at the top right |
 | Preferences | language and theme menus, buttons 44×44 with icon 20, in a group: border 1px subtle, radius 12, padding 4, gap 4, background `--color-background`; languages listed in their own language (English, Português (Brasil), Español) |
@@ -49,6 +49,10 @@ creating or auditing any screen a person sees before being signed in.
 ```css
 .c-auth-card { width: 100%; max-width: 512px; margin-inline: auto; padding-block: 12px; }
 .c-auth-card__content { max-width: 400px; margin-inline: auto; }
+.c-auth-card__icon { display: block; width: 24px; height: 24px; margin-bottom: 16px; color: var(--color-accent); }
+.c-auth-card__body { display: grid; gap: 20px; margin-top: 24px; }
+.c-auth-card__footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle);
+  font-size: 0.875rem; text-align: center; color: var(--color-text-secondary); }
 .c-auth-card h1 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; line-height: 2rem; font-weight: 650; }
 @media (min-width: 640px) {
   .c-auth-card { padding: 32px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-auth-card);
@@ -78,7 +82,7 @@ creating or auditing any screen a person sees before being signed in.
   text starts the name (no `aria-pressed`, since the label changes); the input keeps 112px of end padding so text never
   runs under it. Focus stays on the button.
 - Submit: 48px, full width, filled, icon + verb + object. While submitting: LoaderCircle spinning in place of the icon,
-  gerund label with "…" ("Signing in…"), `disabled` and `aria-busy="true"` [ACC-02, BTN-07].
+  gerund label with "…" ("Signing in…"), `aria-disabled="true"` and `aria-busy="true"`, so focus stays on it [ACC-02, BTN-07].
 - Rhythm: blocks (alert, fields, button) 20px apart; 28px from the last field to the button.
 - `autocomplete` and `type` on every field so password managers and one-time codes work [ACC-04]:
 
@@ -101,6 +105,10 @@ creating or auditing any screen a person sees before being signed in.
   incorretos", es "Correo o contraseña incorrectos") + "Check both and try again."
 - Success replaces the card's content with a new title and message; focus moves to the new `h1` (`tabindex="-1"`)
   [ACC-05].
+- Sign-in goes straight to the app; sign-up continues to the verification code, and a correct code to the app. Success
+  cards are for steps that end there, such as recovery.
+- Every link needs a page. In a demo or an unfinished product, create the missing ones (terms, privacy, recovery) as short
+  pages in the same shell and list them in the report; never leave `href="#"`.
 - Recovery is neutral: the same message and the same response for known and unknown emails.
 
 | en | pt-BR | es |
@@ -116,7 +124,7 @@ creating or auditing any screen a person sees before being signed in.
 | Invitation | Email shown as read-only text, Name, Password | Accept invitation (Check) | invalid or expired invitation: warning card with who to ask for a new one |
 | Forgot password | Email | Send link (Send) | success: "Check your email" + neutral message + "Back to sign in" (ArrowLeft) |
 | Reset password | New password, Confirm password | Change password (KeyRound) | expired or used link: warning card + "Request new link" |
-| Verification code | Code | Verify code (ShieldCheck) | "Resend code" text button, disabled with a visible countdown while resending is not allowed |
+| Verification code | Code, `maxlength` equal to its length | Verify code (ShieldCheck) | wrong code: field error "Check the code and try again.", value selected; "Resend code" text button, disabled with a visible countdown while resending is not allowed |
 
 | en | pt-BR | es |
 |---|---|---|

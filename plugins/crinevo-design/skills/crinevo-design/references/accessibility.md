@@ -39,7 +39,7 @@ when building any interactive screen and when auditing; component files repeat o
 - Fields replace the outline with an `accent` border plus a 4px ring at 25 % [FRM-03] and keep a transparent outline so
   the focus stays visible in forced-colors mode, where box shadows are removed [A11Y-10].
 - A focused element is never hidden under sticky layers: in the app shell only `main` scrolls, so the header cannot
-  cover it; pages with a sticky header (landing) set `scroll-padding-top` to the header height + 16px [A11Y-12].
+  cover it; pages with a sticky header (landing) set `scroll-padding-top` to the header height + 20px [A11Y-12].
 
 ```css
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

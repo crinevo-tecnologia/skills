@@ -23,7 +23,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 ## Tokens and color
 | ID | Rule | Check |
 |---|---|---|
-| TOK-01 | Screens use semantic tokens only; no raw colors outside theme files | S: 0 hex/rgb/hsl/oklch literals and palette classes outside themes |
+| TOK-01 | Screens use semantic tokens only; no raw colors outside theme files | S: 0 hex/rgb/hsl/oklch literals and palette classes outside themes (the theme-color metas and the head script need literals) |
 | TOK-02 | Every role exists in light and dark | S: `check-contrast --strict` exits 0 |
 | TOK-03 | Text ≥4.5:1; text ≥24px (or ≥18.66px bold) ≥3:1 | S/B: `check-contrast`, probe |
 | TOK-04 | Control borders and focus ≥3:1 against the adjacent background | S/B |
@@ -46,6 +46,8 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | TYP-05 | One line height per size; 1.375 only for overlay titles, 1.625 only for descriptions and help; landing values only on the landing | S/B |
 | SPC-01 | Spacing in multiples of 4 (2 only inside title/meta stacks) | S/B |
 | SPC-02 | Gaps follow the relation map: 2 title/meta, 4 h1/subtitle, 8 label/control, 16 page rhythm and fields, 20 sheet body, 24 sections (±1px) | B |
+| SPC-03 | Icons never touch the border of their component: they keep its inline padding (12px in fields, selects, navigation and menu items; ≥8px elsewhere) or are centered; native select arrows are replaced by a chevron 12px from the right | S/B: probe |
+| SPC-04 | Nothing glued to its neighbor: ≥8px between controls side by side, 12px between a label and the field on its line, ≥4px between parts of one component (navigation items, tabs) | B: probe |
 | RAD-01 | Radius 8 controls, 12 surfaces, 0 sheets, 16/24 only for the defined highlights | S |
 | RAD-02 | Full radius only on avatars, dots, switches, progress tracks, counters, the search pill and the eyebrow pill | S |
 | ZIX-01 | Layers only from the named `--z-*` scale | S |
@@ -63,6 +65,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | LAY-08 | Header counters: 18px, 12/600 tabular, capped at "99+", count included in the button's accessible name | S/B |
 | LAY-09 | Header panels: 480px popover from 768px, full-screen sheet below; focus to the panel title and back to the trigger | B |
 | LAY-10 | Breadcrumb collapses to "‹ parent" below 640px; every link has a 44px target | B |
+| LAY-11 | Every navigation item has an icon on the left; items with a submenu also have a ChevronRight 16 at the right end, 90° when open | S/B |
 | RSP-01 | Width-based layout decided in CSS; nothing laid out by JS state on first render | S/B: CLS 0 at 375/768/1280 |
 | RSP-02 | No horizontal page scroll from 320 to 2560px and at 200% zoom | B |
 | RSP-03 | Below 640: secondary header actions move to "More actions", the primary keeps its text, two actions share a 2-column grid | B/M |
@@ -81,13 +84,14 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | BTN-04 | Text button: 44px high, no side padding, accent color, underline on hover, 16px icon | B |
 | BTN-05 | Disabled: 50% opacity plus an accessible reason when not obvious | M |
 | BTN-06 | The icon matches the verb (trash for delete, arrow for back, X for cancel) | M |
-| BTN-07 | Saving: spinner replaces the icon, label ends with "…", button disabled | B |
+| BTN-07 | Saving: spinner replaces the icon, label ends with "…", button ignores activation (aria-disabled) and keeps focus | B |
 | BTN-08 | A control disabled for a non-obvious reason stays focusable (aria-disabled) and exposes the reason through aria-describedby; no title | S |
 | BTN-09 | Icon-only button: 44×44, radius 8, icon 20, aria-label and a tooltip with the same text | S/B |
 | BTN-10 | Badge: 12/600, radius 6 or pill (pill inside tables), padding 2/6 or 2/8, tinted background 10% (15% only on the page background) | B |
 | BTN-11 | Inactive, archived and draft are neutral; warning only when the user must act | M |
 | BTN-12 | Card: radius 12, subtle border, padding 16/20/24/32, footer with top border and 16px top padding | B |
 | BTN-13 | Keyboard keys: symbol aria-hidden and the spoken name in visually hidden text | S |
+| BTN-14 | Every icon represents the function of its control (Bell for notifications, Plus only to create or add); same function, same icon; no placeholder icons | M |
 
 ## Forms
 | ID | Rule | Check |
@@ -113,7 +117,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 |---|---|---|
 | LST-01 | Frame radius 12 with subtle border; search and filters inside it, at the top, with a separator | B |
 | LST-02 | Header 44px; rows 60px (taller only when a name or text wraps); cell padding 12px; vertically centered; 1px subtle dividers | B |
-| LST-03 | "Actions" is the last column, 96px, centered, left border, 44px menu button | B |
+| LST-03 | "Actions" is the last column, 96px, centered, left border; every row has a 44px button with the EllipsisVertical icon that opens the menu | S/B |
 | LST-04 | Fixed table layout; elastic main column; other widths by content type | S/B |
 | LST-05 | Badges, dates, counters, codes and short enums centered; free text left-aligned | B |
 | LST-06 | The main name never truncates; meta and long text truncate with a tooltip; empty cell "—" | B/M |
@@ -125,7 +129,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | LST-12 | Caption (may be visually hidden), `scope` on headers, `aria-sort` on sortable columns | S |
 | LST-13 | Clickable rows respect modifier keys, text selection and inner controls | M |
 | LST-14 | Selection column 60px, 16px checkbox in a 44px label, indeterminate master, sticky selection bar | B |
-| LST-15 | At most 3 tags per cell, then "+N" | B |
+| LST-15 | Tags on one line: as many as fit, at most 3, then "+N" on the same line | B |
 | LST-16 | Hover and focus-within use surface at 50%; sticky cells use the same opaque color | B |
 | LST-17 | The row's main action is reachable by keyboard through a link or button in the main cell, ≥44px high around name and meta | S/B |
 | LST-18 | Sorting: ≥44px button in the header cell, 16px icon (accent active, secondary 60% inactive), aria-sort only on the active column | B |
@@ -136,7 +140,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | PAG-03 | Changing page or filters keeps rows visible with a discreet indicator | B: no spinner replaces the rows |
 | PAG-04 | An out-of-range page shows the last page and corrects the URL | B |
 | PAG-05 | Cursor pagination: no "Last" and no page field, shows "N items on this page" | S/B |
-| PAG-06 | Buttons 44×44 (radius 8, gap 4), page field 56×44, select 88×44, layout by container width | B |
+| PAG-06 | Buttons 44×44 (radius 8, gap 8), page field 56×44, select 88×44, layout by container width | B |
 | PAG-07 | Focus preserved: aria-disabled while loading; a button disabled at the edge hands focus to the page field | B |
 
 ## Overlays, menus and hints
@@ -165,7 +169,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | MNU-04 | A menu item that opens an overlay closes the menu first; focus returns to the menu trigger afterwards | B |
 | TIP-01 | Tooltips only for icon names and short info; 400ms delay; hover and focus; 150ms fade | B |
 | TIP-02 | No `title` attribute used as a hint | S |
-| TIP-03 | Info hint: 44×44 trigger (icon 16, 24px footprint) named "About {topic}", opens on hover, focus and click/tap; 288px popover reachable by keyboard | B |
+| TIP-03 | Info hint: 44×44 trigger (icon 16, 8px from its label) named "About {topic}", opens on hover, focus and click/tap; 288px popover reachable by keyboard | B |
 | TIP-04 | Control hints only name an icon or explain a block, show without delay at 12px, and repeat in the accessible name or description | S/B |
 | TST-01 | Toasts top center, 4s (+2s with description, +4s with action), close button, object + past participle | M |
 | TST-02 | Validation and form errors never appear as toasts | M |
@@ -196,7 +200,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | MOT-01 | Durations only from 150/200/250/700/680ms; theme colors 300ms; landing 650/800/900ms; loops (spinner 1s, skeleton pulse 2s) are exempt | S/B |
 | MOT-02 | Easing only from the defined curves; loops (spinner, skeleton pulse) are exempt | S |
 | MOT-03 | Expand/collapse 250ms; chevron 180° in place, 90° for navigation groups | B |
-| MOT-04 | Tabs: indicator 200ms plus height/content transition | B |
+| MOT-04 | Tabs: as wide as their labels, indicator 200ms plus height/content transition | B |
 | MOT-05 | With reduced motion no animation exceeds 1ms, `::backdrop` and `::details-content` included; counters and charts show final values | B |
 | MOT-06 | Animate only transform, opacity, clip-path, grid-template-rows and height via WAAPI; named exceptions: sidebar width, tab indicator size, color transitions, chart stroke-dashoffset | S |
 | MOT-07 | Charts 700ms once per context, triggered at 55% visibility; counters 680ms | B |

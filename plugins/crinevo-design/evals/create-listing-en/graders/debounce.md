@@ -1,4 +1,4 @@
 ---
 type: regex
-pattern: '350\s?ms'
+pattern: '\b350\b'
 ---

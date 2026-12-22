@@ -65,7 +65,7 @@ Driven by the component's container, not by the viewport:
 | Form grid | 1 column below a 640px container, 2 columns (gap 16) from 640px [FRM-08] |
 | Listing | table from a 636px frame, list below it; low-priority columns hide below 796px [LST-10] |
 | Pagination | 1 column below a 640px frame; 2 rows from 640px; `[1fr auto 1fr]` from 800px (`listings.md`) |
-| Cards, KPI rows | `repeat(auto-fit, minmax(240px, 1fr))` or container steps; never fixed column counts per viewport |
+| Cards, KPI rows | `repeat(auto-fit, minmax(min(100%, 208px), 1fr))` or container steps; never fixed column counts per viewport |
 
 - Toolbar buttons that turn icon-only below 768px keep an `aria-label` with the full text and show it in a tooltip on
   hover and focus [RSP-04]. Primary actions keep their text at every width.

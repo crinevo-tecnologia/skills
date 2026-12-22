@@ -55,7 +55,7 @@ fields side by side stay aligned at the top when one of them shows a message).
 .c-field__warning, .c-field__error { margin: 0; font-size: 0.875rem; line-height: 1.625; }
 .c-field__warning { color: var(--color-warning); }
 .c-field__error { color: var(--color-danger); }
-.c-field[data-state="warning"] :is(.c-input, .c-select) { border-color: var(--color-warning-border); }
+.c-field[data-state="warning"] .c-input { border-color: var(--color-warning-border); }
 ```
 
 ## Form layout
@@ -180,8 +180,24 @@ clear:  absolute top-1/2 right-0 grid size-11 -translate-y-1/2 place-items-cente
 **Trigger** (all three): min-height 48, padding 8/12, gap 12, 16px text, border, radius, focus and invalid as the
 input; ChevronDown 16 `--color-text-secondary` at the right. Long values wrap; the selected value never truncates.
 
-**Native select:** `appearance: none`, the chevron as an absolutely positioned icon 12px from the right,
-padding-right 40. Options are drawn by the operating system.
+**Native select:** always `appearance: none` with a ChevronDown 16 placed 12px from the right and padding-right 40: the
+arrow the browser draws sits against the border [SPC-03]. Options are drawn by the operating system.
+
+```html
+<span class="c-select"><select class="c-input" id="status">…</select><svg aria-hidden="true">…ChevronDown…</svg></span>
+```
+
+```css
+.c-select { position: relative; display: block; }
+.c-select > select { appearance: none; padding-right: 40px; text-overflow: ellipsis; cursor: pointer; }
+.c-select > svg { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; translate: 0 -50%;
+  color: var(--color-text-secondary); pointer-events: none; }
+```
+
+```text
+wrapper: relative block   select: the input classes + appearance-none pr-10
+chevron: pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-secondary
+```
 
 **Listbox popup:** 4px from the trigger, min-width = trigger width, max-width `calc(100vw - 32px)`, max-height =
 available space, radius 8, 1px `--color-border`, bg `--color-background`, `--shadow-lg`, padding 4,
@@ -286,7 +302,8 @@ thumb:  absolute top-3.5 left-1.5 size-4 rounded-full bg-text transition-transfo
   to do, scrolled into view; the typed values stay [FRM-15]. "Try again" only for transient failures [STA-06].
 - Disable Save only while the form is pristine or saving [FRM-07]. With a value missing or invalid it stays enabled:
   submitting is what shows the errors and takes the user to them [FRM-06].
-- While saving: spinner and "Saving…" in the button [BTN-07], fields locked with `<fieldset disabled>`; on failure,
+- While saving: spinner and "Saving…" in the button [BTN-07], fields locked with `<fieldset disabled>`, the
+  button outside it so focus stays; on failure,
   unlock them and keep the values.
 - Treat the form as changed only while its values differ from the last saved ones; editing a field back to its
   original value makes it pristine again [FRM-10].

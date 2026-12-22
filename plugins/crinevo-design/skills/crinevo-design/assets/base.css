@@ -8,6 +8,25 @@
   box-sizing: border-box;
 }
 
+/* Reset at zero specificity, so any recipe wins. Remove it in a project that already has one (Tailwind does). */
+:where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset) {
+  margin: 0;
+}
+
+:where(ul, ol, fieldset) {
+  padding: 0;
+}
+
+:where(fieldset) {
+  min-width: 0;
+  border: 0;
+}
+
+:where(button, input, select, textarea) {
+  color: inherit;
+  font: inherit;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -42,6 +61,11 @@ a {
 
 a:focus-visible {
   outline-offset: 4px;
+}
+
+/* Links in running text: 24px of target without moving the lines [BTN-02]. */
+:where(p, li, dd) > a:not([class]) {
+  padding-block: 4px;
 }
 
 ::selection {

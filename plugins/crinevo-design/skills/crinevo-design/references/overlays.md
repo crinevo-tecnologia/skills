@@ -39,7 +39,7 @@ Applies to sheets, dialogs and confirmations.
 
 - `role="dialog"` (`alertdialog` for confirmations), `aria-modal="true"`, `aria-labelledby` = title,
   `aria-describedby` = description. Lock page scroll; the overlay scrolls inside with `overscroll-behavior: contain`.
-- Trap focus; Tab cycles inside. ESC closes unless busy [OVL-06].
+- Trap focus: everything else is `inert`, so Tab cannot reach the page behind. ESC closes unless busy [OVL-06].
 - Initial focus: first field in forms; the title (`tabindex="-1"`) in read views; Cancel in destructive confirmations
   [OVL-17].
 - On close, return focus to the trigger. If the trigger is gone or hidden (deleted row, collapsed menu), focus a
@@ -98,7 +98,9 @@ read it on load, remove it after the exit animation ends.
 .c-sheet__header { position: relative; padding: 16px 64px 16px 16px; border-bottom: 1px solid var(--color-border-subtle); }
 .c-sheet__title { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.375; }
 .c-sheet__subtitle { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.625; color: var(--color-text-secondary); }
-.c-sheet__close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: var(--radius-control); }
+.c-icon-button.c-sheet__close { position: absolute; top: 12px; right: 12px; }
+:is(.c-sheet__close, .c-dialog__close).c-icon-button > svg { width: 16px; height: 16px; }
+.c-sheet__form { display: flex; flex: 1; flex-direction: column; min-height: 0; }  /* a <form> around body and footer */
 .c-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 16px;
   display: flex; flex-direction: column; gap: 20px; }
 .c-sheet__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
@@ -173,7 +175,7 @@ shows spinner + gerund, close paths blocked) [OVL-15] · dirty (discard flow) ·
 .c-dialog__title { margin: 0; padding-right: 44px; font-size: 1.125rem; font-weight: 600; line-height: 1.375; }
 .c-dialog__description { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.625; color: var(--color-text-secondary); }
 .c-dialog__body { margin-top: 20px; }
-.c-dialog__close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: var(--radius-control); }
+.c-icon-button.c-dialog__close { position: absolute; top: 8px; right: 8px; }
 .c-dialog__footer { display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 20px; }
 .c-dialog__footer[data-separator] { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle); }
 @media (min-width: 640px) { .c-dialog__footer { flex-direction: row; justify-content: flex-end; } }  /* the box follows the viewport */
@@ -280,14 +282,16 @@ secondary, separator, destructive. Items without permission stay visible and dis
 item that opens a dialog closes the menu first; when the dialog closes, focus returns to the menu trigger [MNU-04].
 
 ```css
-.c-menu { z-index: var(--z-popover); min-width: 192px; max-width: calc(100vw - 32px); padding: 6px; overflow-y: auto;
+.c-menu { position: fixed; z-index: var(--z-popover); min-width: 192px; max-width: calc(100vw - 32px); padding: 6px; overflow-y: auto;
   border: 1px solid var(--color-border-subtle); border-radius: var(--radius-surface);
-  background: var(--color-background); box-shadow: var(--shadow-xl); transform-origin: top right;
-  animation: c-pop-in var(--duration-micro) var(--ease-out); }
-.c-menu__item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px;
-  border-radius: var(--radius-control); font-size: 0.875rem; }
-.c-menu__item[data-highlighted] { background: var(--color-surface); }
-.c-menu__item[data-disabled] { opacity: 0.5; cursor: not-allowed; }
+  background: var(--color-background); box-shadow: var(--shadow-xl); transform-origin: top right; }
+.c-menu[data-state="open"] { animation: c-pop-in var(--duration-micro) var(--ease-out); }
+.c-menu[data-state="closed"] { animation: c-fade-out var(--duration-micro) var(--ease-out) forwards; }
+.c-menu__item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0;
+  border-radius: var(--radius-control); background: none; color: var(--color-text); font: 400 0.875rem/1.25rem var(--font-sans);
+  text-align: left; cursor: pointer; }
+.c-menu__item:is([data-highlighted], :hover, :focus-visible) { background: var(--color-surface); }
+.c-menu__item:is([data-disabled], [aria-disabled="true"]) { opacity: 0.5; cursor: not-allowed; }
 .c-menu__item[data-tone="danger"] { color: var(--color-danger); }
 .c-menu__reason { display: block; max-width: 224px; margin-top: 4px; font-size: 0.75rem; line-height: 1.625; }
 .c-menu__separator { margin-block: 4px; border-top: 1px solid var(--color-border-subtle); }
@@ -298,6 +302,8 @@ item that opens a dialog closes the menu first; when the dialog closes, focus re
   <div role="menuitem" class="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm data-highlighted:bg-surface data-disabled:cursor-not-allowed data-disabled:opacity-50">…</div>
 </div>
 ```
+
+Placement and keyboard in plain JavaScript: `floating.js` in [implementation-css.md](implementation-css.md) §7.
 
 ## 10. Popover
 
@@ -314,7 +320,7 @@ them [TIP-01].
 |---|---|---|---|
 | Purpose | name of an icon-only control or one short fact [TIP-01] | explain a concept, field or rule (1–3 sentences) [TIP-03] | icon name or why a control is blocked [TIP-04] |
 | Opens on | hover after 400ms, `:focus-visible` (not focus restored by a click) | hover, focus, click/tap | hover and `:focus-visible`, no delay |
-| Trigger | the control itself | Info button with a 44×44 target, icon 16, `aria-label` "About {topic}", `aria-expanded`; negative margin −10px keeps a 24px footprint next to a label | wrapper around the control |
+| Trigger | the control itself | Info button with a 44×44 target, icon 16, `aria-label` "About {topic}", `aria-expanded`; negative margins (−14px block, −6px start) leave the icon 8px from its label | wrapper around the control |
 | Size | max `min(320px, 100vw − 32px)`, padding 8/12, 14px | popover 288, padding 12, 14px line-height 1.625 `--color-text-secondary` | max 288, padding 8/12, 12px |
 | Surface | radius 8, 1px `--color-border-subtle`, `--shadow-lg`, offset 8 | popover (section 10), offset 4 | radius 8, 1px `--color-border-subtle`, offset 8 |
 | Layer · motion | `--z-tooltip` · fade 150ms | `--z-popover` · fade + scale 150ms | `--z-hint` · none |
@@ -323,10 +329,27 @@ them [TIP-01].
 - Disabled controls that need a hint use `aria-disabled="true"` (stays focusable) instead of `disabled`, or a
   focusable wrapper. Tooltips close on ESC, pointer leave and blur, and contain no interactive elements.
 
+```css
+.c-tooltip { position: fixed; z-index: var(--z-tooltip); max-width: min(320px, calc(100vw - 32px)); padding: 8px 12px;
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-background);
+  box-shadow: var(--shadow-lg); font-size: 0.875rem; line-height: 1.25rem; animation: c-fade-in var(--duration-micro) var(--ease-out); }
+```
+
 ## 12. Toast
+
+```css
+.c-toasts { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; z-index: var(--z-toast); display: grid;
+  gap: 8px; width: min(448px, 100% - 32px); translate: -50% 0; }
+.c-toast { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 16px; border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-surface); background: var(--color-status-surface); box-shadow: var(--shadow-lg); }
+.c-toast > svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--color-success); }  /* other tones: same pattern */
+.c-toast__text { flex: 1; min-width: 0; padding-block: 8px; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+```
 
 - Top center, `max(12px, env(safe-area-inset-top))` from the top, `--z-toast`, gap 8 between toasts [TST-01].
 - Duration 4s; +2s with a description; +4s with an action ("Undo", "View project"); timer pauses on hover and focus.
+- `.c-toasts` is mounted empty with the page as the polite live region, and each toast is added inside it; a danger toast
+  carries its own `role="alert"` [A11Y-08].
 - Always a close button: 44×44 target, icon 16, accessible name "Close" [TST-03].
 - Surface: max-width 448, radius 12, `--color-status-surface`, 1px border in the tone's `-border` token, padding
   12/16, icon 16 in the tone color (CircleCheck, Info, TriangleAlert), title 14px/500 `--color-text`, description
@@ -348,7 +371,7 @@ them [TIP-01].
 | OVL-17 | Destructive confirmations focus Cancel first and do not close on outside click | B: `activeElement` on open; click on overlay keeps it open |
 | MNU-03 | Menu trigger 44×44, icon 20, `aria-label` naming the record; content aligned to the end, offset 4, min 192, max `100vw − 32` | B/S |
 | MNU-04 | A menu item that opens an overlay closes the menu first; focus returns to the menu trigger when the overlay closes | B: `activeElement` after closing the overlay |
-| TIP-03 | Info hint: 44×44 trigger (24px footprint) labeled "About {topic}", opens on hover, focus and click/tap, 288px popover reachable by keyboard | B |
+| TIP-03 | Info hint: 44×44 trigger, icon 8px from the label, labeled "About {topic}", opens on hover, focus and click/tap, 288px popover reachable by keyboard | B |
 | TIP-04 | Control hint only names an icon or explains a block, opens without delay at 12px, and its text is also in the control's accessible name or description | S/B |
 | TST-02 | Validation and form errors never appear as toasts | M: no toast call in submit-validation paths |
 | TST-03 | Toasts have a 44×44 close button with a name; `role="alert"` only for danger, `role="status"` otherwise | S/B |

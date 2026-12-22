@@ -4,7 +4,9 @@
      A11Y-03 (no lang, no skip link), RSP-02 (overflow), BTN-02 (36px button), A11Y-04 (unnamed icon button),
      TIP-02 (title hint), TYP-02 (10px text), TOK-03 (low contrast), LST-12 (no caption), LST-03 (actions not last),
      LST-02 (48px rows), LST-04 (auto layout), MOT-01 (400ms loop), LAY-05 (28px/700 page title), RSP-02 again (wide
-     content inside a scroll area) and TOK-03 again (text faded by its parent). The "Good" section must add no findings.
+     content inside a scroll area) and TOK-03 again (text faded by its parent),
+     SPC-03 (native select arrow; icon at the edge of a button) and
+     SPC-04 (label glued to its field; controls 2px apart). The "Good" section must add no findings.
      Overlay exits: watchExit('#no-exit') while the button removes it must return exitAnimated: false, even with the
      button hovered; watchExit('#with-exit') must return true. -->
 <html>
@@ -26,6 +28,8 @@
     .scroller { width: 300px; height: 40px; overflow: auto; }
     .wide-inside { width: 900px; height: 8px; background: #edeef1; }
     .faded { opacity: 0.3; }
+    select, .edge-icon { min-height: 44px; min-width: 88px; }
+    .edge-icon { display: inline-flex; align-items: center; justify-content: space-between; padding: 0 0 0 12px; }
     .overlay { padding: 16px; border: 1px solid #787b87; }
     .overlay button { min-height: 44px; transition: background-color 200ms; }
     .overlay button:hover { background: #c9cddb; }
@@ -52,6 +56,9 @@
       <p class="tiny">Tiny text that nobody can read comfortably.</p>
       <p class="faint">Low contrast text on a light background.</p>
       <span class="spin">Moving</span>
+      <label>Items per page <select><option>20</option></select></label>
+      <div style="display: flex; gap: 2px"><input aria-label="Page"><button type="button" style="height: 44px; min-width: 44px">Go</button></div>
+      <button class="edge-icon" type="button">Next<svg width="16" height="16" aria-hidden="true"><rect width="16" height="16"/></svg></button>
       <div class="scroller"><div class="wide-inside"></div></div>
       <div class="faded"><p>Text faded by its parent.</p></div>
       <table>

@@ -39,8 +39,9 @@ FAQ, final call to action and footer. Read it before creating or auditing a publ
 
 - Keep this order; the feature sections follow the product's areas ("Projects", "Reports", "Permissions"), named
   after what the user does [LND-01].
-- One `h1` (hero). Every section is a `section` with an `id` (anchor) and `aria-labelledby` pointing to its `h2`.
-- Container: max-width 1360, `padding-inline: max(16px, env(safe-area-inset-left))` (and right).
+- `<main id="main-content" data-landing>`: the attribute tells the probe that the title follows this file. One `h1` (hero). Every section is a `section` with an `id` (anchor) and `aria-labelledby` pointing to its `h2`.
+- Container: max-width 1360, side padding 16, 24 from 768px and 40 from 1280px, never less than the safe area, so
+  nothing sits against the edge of the screen.
 
 ## Landing tokens and type
 
@@ -55,15 +56,16 @@ FAQ, final call to action and footer. Read it before creating or auditing a publ
 | Role | Font | Size / line height | Weight | Tracking | Notes |
 |---|---|---|---|---|---|
 | Eyebrow | sans | 12 / 16 | 700 | 1.6px | uppercase, `--color-accent`, 16px below (12 below 768); never 11px |
-| Hero `h1` | display | `clamp(44px, 5.2vw, 72px)` / 1.09 | 750 | −0.055em | two lines, the second in `--color-accent`; below 768: `clamp(28px, 7vw, 48px)` / 1.14, lines may wrap (`text-wrap: balance`) |
+| Hero `h1` | display | `clamp(44px, 5.2vw, 72px)` / 1.09 | 750 | −0.03em | two lines, only the second in `--color-accent`; below 768: `clamp(28px, 7vw, 48px)` / 1.14, lines may wrap (`text-wrap: balance`) |
 | Lead | sans | 19 / 1.65 | 400 | — | `--color-text-secondary`, max-width 675, margin 24 auto 28; below 768: 16 / 1.75, max 480 |
-| Section `h2` | display | `clamp(29px, 3vw, 43px)` / 1.19 | 650 | −0.045em | `text-wrap: balance` |
+| Section `h2` | display | `clamp(29px, 3vw, 43px)` / 1.19 | 650 | −0.02em | `text-wrap: balance` |
 | Section description | sans | 16 / 1.8 | 400 | — | secondary, 20px below the `h2` (16 below 768) |
 | Block `h3` | sans | 18 / 28 | 600 | — | steps, cards |
 | Block text | sans | 14 / 1.65–1.8 | 400 | — | secondary |
-| Price | display | `clamp(36px, 5vw, 54px)` / 1.3 | 650 | −0.04em | `tabular-nums` |
+| Price | display | `clamp(36px, 5vw, 54px)` / 1.3 | 650 | −0.02em | `tabular-nums` |
 | Captions, notes, legal | sans | 12 / 1.7 | 400 | — | secondary; the floor for every landing text |
 
+- Tighter tracking than this glues the letters of the fallback font together; do not go below −0.03em.
 - 650 and 750 only in the display font [TYP-03]; every other size comes from the interface scale [TYP-01].
 - Short viewports (≥ 768px wide, ≤ 800px high): hero `h1` 44px, lead 16, hero top padding 24, so both calls to action
   stay above the fold.
@@ -72,15 +74,28 @@ FAQ, final call to action and footer. Read it before creating or auditing a publ
 
 | Part | Measurement |
 |---|---|
-| Bar | `position: sticky; top: 0`; 72px + 1px border-bottom (64 + 1 below 768); background `color-mix(in oklab, var(--color-background) 90%, transparent)` + `backdrop-filter: blur(14px)`; z `--z-header` |
+| Bar | `position: sticky; top: 0`; 72px + 1px border-bottom (64 + 1 below 768); background `color-mix(in oklab, var(--color-background) 90%, transparent)` + `backdrop-filter: blur(14px)`, both on a `::before` (on the bar itself the filter would trap `fixed` menus); z `--z-header` |
 | Inner | container, flex, space-between, gap 24 (12 below 768) |
-| Anchors (≥ 1280) | 14/500 secondary, min-height 44, gap 24, hover `--color-accent` |
+| Anchors (≥ 1280) | 14/500 secondary, target ≥ 44×44, gap 24, hover `--color-accent` |
 | Menu (< 1280) | `<details>` with a 44×44 `summary` ("Menu", Menu / X 20); panel full width under the bar, max-height `calc(100dvh - <header>)`, scrolls, links 14px min-height 48 with 1px separators, call to action last |
-| Preferences | theme + language buttons 44×44 in a group: border 1px subtle, radius 12, padding 4, gap 4, background `--color-panel` |
-| Sign in + call to action | text link 44px; filled button 44px, 14/600; both hidden below 768 (they live in the menu) |
+| Preferences | theme + language buttons (theme alone, without a frame, when the site has one language) 44×44 in a group: border 1px subtle, radius 12, padding 4, gap 4, background `--color-panel`; below 768 no frame or padding, so the bar keeps room above and below |
+| Sign in + call to action | 16px between preferences, link and button [SPC-04]; text link 44px; filled button 44px, 14/600; both hidden below 768 (they live in the menu) |
 
-- Sections set `scroll-margin-top: calc(<header height> + 20px)` so anchors land below the bar [LND-08]; smooth
+- `html` sets `scroll-padding-top: calc(<header height> + 20px)` so anchors land below the bar [LND-08] (only there: with
+  `scroll-margin-top` on the sections too, the offsets add up); smooth
   scrolling only without reduced motion. Choosing a menu link closes the menu; Esc closes it.
+
+```css
+.c-container { max-width: 1360px; margin-inline: auto;
+  padding-inline: max(var(--gutter, 16px), env(safe-area-inset-left)) max(var(--gutter, 16px), env(safe-area-inset-right)); }
+.c-landing-header { position: sticky; top: 0; z-index: var(--z-header); border-bottom: 1px solid var(--color-border-subtle); }
+.c-landing-header::before { content: ""; position: absolute; inset: 0; z-index: -1; backdrop-filter: blur(14px);
+  background: color-mix(in oklab, var(--color-background) 90%, transparent); }
+.c-landing-header__inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; }
+.c-landing-header__end { display: flex; align-items: center; gap: 16px; }
+@media (min-width: 768px) { .c-container { --gutter: 24px; } .c-landing-header__inner { gap: 24px; height: 72px; } }
+@media (min-width: 1280px) { .c-container { --gutter: 40px; } }
+```
 
 ## Hero
 
@@ -90,10 +105,23 @@ FAQ, final call to action and footer. Read it before creating or auditing a publ
 | Background | gradient `--color-background` → `--color-accent-soft`; decorative layers `aria-hidden` |
 | Copy | centered: eyebrow pill → `h1` → lead → calls to action → guarantees |
 | Eyebrow pill | eyebrow type; padding 6px 12px, fully rounded, border 1px accent at 25%, background `--color-accent-soft`, 6px accent dot, gap 8, 24px below |
-| Calls to action | `inline-grid`, 2 equal columns, gap 12; height 50, padding 0 20, radius 8, 14/600, icon 16. Primary: filled, label + ArrowRight. Secondary: outline (border subtle, background), ArrowDown, scrolls to the first feature. Below 640: 1 column, width min(100%, 360px) |
+| Calls to action | `inline-grid`, 2 equal columns, gap 12; height 50, padding 0 20, radius 8, 14/600, icon 16. Primary: filled, label + ArrowRight. Secondary: outline (`--color-border`, background), ArrowDown, scrolls to the first feature. Below 640: 1 column, width min(100%, 360px) |
 | Guarantees | 2 items, 12px secondary, Check 16 accent, icon gap 8, items 8/20 apart, 20px below the buttons |
-| Stage | width 90%; ≥ 1280 min(1200px, 100% − 32px); ≥ 1536 min(1600px, 100% − 32px); below 768 `calc(100% - 32px)`, max 580; margin-top 24; `container: hero-preview / size`; `overflow: clip`, so the mockup is cut by the fold |
-| Caption | "Sample data" (pt-BR "Dados fictícios", es "Datos ficticios"), 12px secondary on `--color-background`, padding 4px 8px, radius 6, centered 8px above the stage's bottom edge |
+| Stage | width 90%; ≥ 1280 min(1200px, 100% − 32px); ≥ 1536 min(1600px, 100% − 32px); below 768 `calc(100% - 32px)`, max 580; margin-top 12, under the caption, which sits 16px below the guarantees; `container: hero-preview / size`; `overflow: clip`, so the mockup is cut by the fold |
+| Caption | "Sample data" (pt-BR "Dados fictícios", es "Datos ficticios"), 12/16 secondary, centered between the guarantees and the stage, 12px above the mockup; never on top of it |
+
+```css
+.c-hero h1 { margin: 0; font-family: var(--font-display); font-size: clamp(28px, 7vw, 48px); line-height: 1.14;
+  font-weight: 750; letter-spacing: -0.03em; text-wrap: balance; }
+.c-hero h1 > span { display: block; }                               /* one span per line */
+.c-hero h1 > span:last-child { color: var(--color-accent); }        /* the second line only */
+.c-eyebrow.c-hero__eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 24px; padding: 6px 12px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 25%, transparent); border-radius: 9999px;
+  background: var(--color-accent-soft); }                           /* class="c-eyebrow c-hero__eyebrow" */
+.c-hero__actions { display: grid; gap: 12px; width: min(100%, 360px); margin-inline: auto; }
+@media (min-width: 640px) { .c-hero__actions { display: inline-grid; grid-template-columns: 1fr 1fr; width: auto; } }
+@media (min-width: 768px) { .c-hero h1 { font-size: clamp(44px, 5.2vw, 72px); line-height: 1.09; } }
+```
 
 ## Benefits strip
 
@@ -110,10 +138,10 @@ FAQ, final call to action and footer. Read it before creating or auditing a publ
 | Part | Measurement |
 |---|---|
 | Split | `grid-template-columns: minmax(0, .86fr) minmax(0, 1.3fr)`, gap 64 (36 at 1000–1279), `align-items: center`; reversed blocks swap the visual order with `order`, the DOM keeps text first |
-| ≤ 999px | one column, gap 32 (28 below 768); header max 650; visual max 740, centered |
+| ≤ 999px | one column, gap 32 (28 below 768); header max 575; visual max 740, centered |
 | Backgrounds | alternate plain and `--color-tint`; tinted sections add border-block 1px subtle |
-| Feature list | 28px below the header, gap 20; item: 24×24 icon well (radius 6, `--color-accent-soft`, icon 16 accent), gap 12, title 14/600, text 14/1.65 secondary 4px below; 3 columns with the icon on top at ≤ 999; 1 column below 768 |
-| Text link | 44px, 14/600 `--color-accent`, ArrowRight 16, underline on hover, 16px below the list [BTN-04] |
+| Feature list | 28px below the header, gap 20; item: 32×32 icon well (radius 8, `--color-accent-soft`, icon 16 accent, so 8px around it), gap 12, title 14/600, text 14/1.65 secondary 4px below; 3 columns with the icon on top at ≤ 999; 1 column below 768 |
+| Text link | 44px, 14/600 `--color-accent`, ArrowRight 16 after the label, underline on hover, 16px below the list [BTN-04] |
 
 ## How it works
 
@@ -157,7 +185,8 @@ the probe and real copy before shipping.
 
 ## FAQ
 
-- Glued to pricing: padding-top 32 (12 below 768). List max-width 896, centered.
+- Continues pricing on the same background, without a border between them: section class `c-section` + `data-glued`.
+  List max-width 896, centered, class `c-faq`.
 - Each item is `<details name="faq">`, so one answer is open at a time; border-bottom 1px subtle (the first also
   border-top).
 - `summary`: flex, space-between, gap 24, padding 20px 4px, 16/1.6 600, min-height 44, no default marker; Plus 20
@@ -200,27 +229,29 @@ the probe and real copy before shipping.
 - Anatomy: eyebrow → `h2` → description (20px below the `h2`).
 - Centered: max-width 760, centered text, margin 0 auto 40 (32 below 768). Left-aligned: max-width 575.
 - Section padding-block: 80 (≥ 1000), 64 (768–999), 56 (≤ 767) [LND-03]. A glued section continues the previous
-  one (FAQ after pricing): padding-top 32 (12 below 768).
+  one (FAQ after pricing): `data-glued`, padding-top 0: the bottom padding of the
+  previous section already gives the full distance.
 
 ```css
 .c-eyebrow { margin: 0 0 12px; font-size: 0.75rem; line-height: 1rem; font-weight: 700; letter-spacing: 1.6px;
   text-transform: uppercase; color: var(--color-accent); }
 .c-section { padding-block: 56px; }
 .c-section-header h2 { margin: 0; font-family: var(--font-display); font-size: clamp(29px, 3vw, 43px);
-  line-height: 1.19; font-weight: 650; letter-spacing: -0.045em; text-wrap: balance; }
-.c-section-header p { margin: 16px 0 0; font-size: 1rem; line-height: 1.8; color: var(--color-text-secondary); }
+  line-height: 1.19; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
+.c-section-header > p:not(.c-eyebrow) { margin: 16px 0 0; font-size: 1rem; line-height: 1.8; color: var(--color-text-secondary); }
 .c-section-header[data-align="center"] { max-width: 760px; margin: 0 auto 32px; text-align: center; }
 @media (min-width: 768px) {
-  .c-section { padding-block: 64px; } .c-eyebrow { margin-bottom: 16px; } .c-section-header p { margin-top: 20px; }
+  .c-section { padding-block: 64px; } .c-eyebrow { margin-bottom: 16px; } .c-section-header > p:not(.c-eyebrow) { margin-top: 20px; }
   .c-section-header[data-align="center"] { margin-bottom: 40px; }
 }
 @media (min-width: 1000px) { .c-section { padding-block: 80px; } }   /* landing-only breakpoint */
+.c-section[data-glued] { padding-top: 0; }
 ```
 
 ```html
 <div class="mx-auto mb-8 max-w-[760px] text-center md:mb-10">
   <p class="mb-3 text-xs font-bold tracking-[1.6px] text-accent uppercase md:mb-4">How it works</p>
-  <h2 class="font-display text-[clamp(29px,3vw,43px)]/[1.19] font-[650] tracking-[-0.045em] text-balance">…</h2>
+  <h2 class="font-display text-[clamp(29px,3vw,43px)]/[1.19] font-[650] tracking-[-0.02em] text-balance">…</h2>
   <p class="mt-4 text-base/[1.8] text-text-secondary md:mt-5">…</p>
 </div>
 ```
@@ -273,6 +304,8 @@ addEventListener('load', () => {
   }), { threshold: Array.from({ length: 21 }, (_, k) => k / 20) });
   document.querySelectorAll('[data-reveal]:not([data-revealed])').forEach((el) => io.observe(el));
   addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-reveal]:not([data-revealed])'); if (el) show(el); });
+  const showTarget = () => document.querySelectorAll(':target, :target [data-reveal]').forEach(show);
+  addEventListener('hashchange', showTarget); showTarget(); // also when the page opens at an anchor
 });
 ```
 
@@ -280,6 +313,8 @@ addEventListener('load', () => {
 
 - Mirror real product screens: the same components (shell, page header, listing frame, badges, buttons), the same
   navigation labels and UI copy, fictitious neutral data (projects, tasks, invoices) [LND-05].
+- Scaled-down components keep the tokens and the pairs (`on-action` text on the active item, contrast ≥ 4.5:1 [TOK-03]);
+  only sizes shrink, since nothing in them is a target.
 - Frame as a browser window: radius 12, border 1px subtle, shadow showcase, background `--color-background`; the
   window chrome (dots, address bar) is `aria-hidden`. Mockups follow the page theme.
 - Decorative mockups: the figure is `aria-hidden="true"` and `inert`, with a visible "Sample data" caption or a nearby

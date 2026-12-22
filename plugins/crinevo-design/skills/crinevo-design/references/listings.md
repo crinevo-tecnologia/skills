@@ -54,7 +54,8 @@ actions, responsive list, loading and pagination. Read it before you build or au
 - Filters have visible labels inside the sheet, live in the URL and reset the page; chips are ≥ 44px and the row ends
   with "Clear filters" [LST-09]. The quick filter has `aria-label` and a first option that names the dimension
   ("All statuses" / "Todos os status" / "Todos los estados").
-- "Filters (N)" counts the criteria set in the sheet, has `aria-haspopup="dialog"` and opens a 640px sheet
+- "Filters (N)" counts the criteria set in the sheet (when it turns icon-only below 768px, the count becomes a counter
+  badge and stays in the accessible name), has `aria-haspopup="dialog"` and opens a 640px sheet
   (`--sheet-sm`, overlays.md); closing it returns focus to the button [OVL-06].
 - Each chip is named "Remove filter Status: Active" (pt-BR "Remover filtro Status: Ativo", es "Quitar filtro Estado:
   Activo"). After a removal, focus goes to the next chip, or to the search field when none remain. "Clear filters"
@@ -90,7 +91,8 @@ actions, responsive list, loading and pagination. Read it before you build or au
   ellipsis and a tooltip with the full value (never `title`); an empty cell shows "—" in `--color-text-secondary`
   with a `.sr-only` "Not set" [LST-06] [TIP-02].
 - No cell grows past 2 lines; free text clamps at 2 lines (`line-clamp: 2`) with the tooltip [LST-07].
-- Tags: up to 3 badges, then a "+N" button whose tooltip or popover lists the rest ("2 more tags") [LST-15].
+- Tags stay on one line: as many badges as fit the column, at most 3, then a "+N" button on the same line whose tooltip
+  or popover lists the rest ("2 more tags") [LST-15].
 - Badges are pills with padding 2/6 [BTN-10]; numbers use `tabular-nums` [TYP-04]; dates are numeric through `Intl`
   (en-US 12/18/2026, pt-BR and es 18/12/2026); relative time only for recent events, with the full date in a tooltip.
 
@@ -157,7 +159,7 @@ function onRowClick(event, open) {
 
 - Always the last column, 96px, centered, border-left 1px subtle, padding-inline 16; header "Actions" / "Ações" /
   "Acciones" [LST-03].
-- Trigger: icon-only button 44×44, radius 8, EllipsisVertical 20 `--color-text-secondary`, `data-row-interactive`,
+- Trigger, the same in every row and listing even with a single action: icon-only button 44×44, radius 8, EllipsisVertical 20 `--color-text-secondary`, `data-row-interactive`,
   named "Actions for Project Alpha" / "Ações para Project Alpha" / "Acciones para Project Alpha" [BTN-09] [MNU-03].
 - Menu: aligned to the trigger's end, offset 4, min-width 192, radius 12, 1px subtle, padding 6, `--shadow-xl`; items
   44px, icon 16, 14px; a separator before destructive items, which come last in danger [MNU-01]; unavailable items
@@ -171,6 +173,10 @@ function onRowClick(event, open) {
   priority and drop the lowest first; when only essential columns remain and the threshold is not met, switch to the
   list. Example: selection 60 + owner 160 (low priority) + status 112 + updated 128 + actions 96 → full table from
   796px, without owner from 636px, list below 636px.
+- The numbers in the CSS below belong to that example: recompute them for your columns, and give a second level
+  (`data-priority="medium"`) its own query when more than one column can go.
+- The list keeps every function of the table: below the threshold the toolbar shows "Sort by" (native select) and, with
+  selection, "Select all on this page". The checkbox gets a −14px start margin, so its box lines up with the fields.
 - The list lives inside the frame, between toolbar and pagination [LST-20]:
 
 | Part | Value |
@@ -211,8 +217,8 @@ function onRowClick(event, open) {
 | Part | Value |
 |---|---|
 | Footer | inside the frame, border-top 1px subtle, padding 12 (inline 12 / 16 like the toolbar), 14px `--color-text-secondary` |
-| Page size | `<label>` "Items per page" / "Itens por página" / "Elementos por página" + native select 88×44, 16px text |
-| Navigation | `<nav aria-label="Pagination">`: First, Previous, page input, "of N", Next, Last; gap 4 |
+| Page size | gap 12 [SPC-04]: `<label>` "Items per page" / "Itens por página" / "Elementos por página" + native select 88×44, 16px text, in the `.c-select` of forms.md: chevron 16, 12px from the right |
+| Navigation | `<nav aria-label="Pagination">`: First, Previous, page input, "of N", Next, Last; gap 8; First and Last hide below a 352px container so the rest keeps its room |
 | Buttons | 44×44, radius 8, 1px `--color-border`, icon 16 secondary (ChevronFirst, ChevronLeft, ChevronRight, ChevronLast); hover bg surface; disabled 50% |
 | Page input | 56×44, centered, 16px, 1px `--color-border`, radius 8, `inputmode="numeric"`; "of 3" 8px after it |
 | Total | "1–20 of 52 items" / "1–20 de 52 registros" / "1–20 de 52 registros"; `role="status"`, `aria-live="polite"`, `Intl` numbers, `tabular-nums` |
@@ -224,7 +230,7 @@ function onRowClick(event, open) {
 | ≥ 800 | `minmax(0,1fr) auto minmax(0,1fr)`: page size left, navigation centered, total right |
 
 - Compose the footer as page size · navigation · total, the total announced politely [PAG-01]. Keep buttons 44×44
-  (radius 8, gap 4), the page input 56×44, the size select 88×44, and switch layouts by container width [PAG-06].
+  (radius 8, gap 8), the page input 56×44, the size select 88×44, and switch layouts by container width [PAG-06].
 - Sizes 10, 20, 50, 100; default 20; an unknown size falls back to 20 and an invalid page to 1. Keep `page` and
   `pageSize` in the URL (omit defaults), update it with history replace and never scroll the page [PAG-02].
 - Changing pages keeps search, filters and sort; changing the size goes back to page 1 [LST-19].
@@ -251,6 +257,16 @@ function onRowClick(event, open) {
   border: 1px solid var(--color-border-subtle); border-radius: var(--radius-surface);
   background: var(--color-background); overflow: clip; }
 .c-listing__toolbar { position: relative; padding: 12px; border-bottom: 1px solid var(--color-border-subtle); }
+.c-listing__toolbar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.c-listing__toolbar-row > :first-child { grid-column: 1 / -1; }
+.c-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle); }
+.c-chip { display: inline-flex; align-items: center; gap: 8px; min-height: var(--target-min); padding: 0 12px; border: 1px solid var(--color-border);
+  border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font-size: 0.875rem; cursor: pointer; }
+.c-selection { position: sticky; top: 8px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px; padding: 12px;
+  border: 1px solid var(--color-info-border); border-radius: var(--radius-surface); background: var(--color-background); box-shadow: var(--shadow-sm); }
+.c-sort { display: inline-flex; align-items: center; gap: 8px; min-height: var(--target-min); padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer; }
 .c-listing__progress { position: absolute; inset: auto 0 0; height: 2px; background: var(--color-accent);
   opacity: 0; transition: opacity var(--duration-micro) var(--ease-standard); }
 .c-listing[data-updating] .c-listing__progress { opacity: 0.7; }
@@ -279,10 +295,16 @@ function onRowClick(event, open) {
 .c-listing__fields dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .c-pagination { display: grid; gap: 12px; align-items: center; justify-items: center; padding: 12px;
   border-top: 1px solid var(--color-border-subtle); color: var(--color-text-secondary); font-size: 0.875rem; }
-.c-pagination nav { display: flex; align-items: center; gap: 4px; }
+.c-pagination nav { display: flex; align-items: center; gap: 8px; }
+.c-pagination label { display: flex; align-items: center; gap: 12px; }
+.c-pagination .c-select { width: 88px; }
+.c-pagination .c-select > select { height: var(--target-min); }
+@container listing (width < 352px) { .c-pagination [data-edge] { display: none; } }  /* First and Last */
 @container listing (min-width: 480px) { .c-listing__fields { grid-template-columns: 1fr 1fr; } }
 @container listing (min-width: 640px) {
   .c-listing__toolbar { padding: 16px; }
+  .c-listing__toolbar-row { grid-template-columns: minmax(0, 1fr) 208px auto; }
+  .c-listing__toolbar-row > :first-child { grid-column: auto; }
   .c-pagination { grid-template-columns: 1fr 1fr; padding-inline: 16px; }
   .c-pagination > :first-child { justify-self: start; }
   .c-pagination > :last-child { justify-self: end; }
@@ -311,8 +333,9 @@ low prio:  @max-[796px]/listing:hidden      list: @min-[636px]/listing:hidden di
 pagination: grid items-center gap-3 border-t border-border-subtle p-3 text-sm text-text-secondary
             @min-[640px]/listing:grid-cols-2 @min-[640px]/listing:px-4
             @min-[800px]/listing:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
-pager nav: flex items-center justify-center gap-1 @min-[640px]/listing:order-3 @min-[640px]/listing:col-span-2
+pager nav: flex items-center justify-center gap-2 @min-[640px]/listing:order-3 @min-[640px]/listing:col-span-2
            @min-[800px]/listing:order-none @min-[800px]/listing:col-span-1
+page size: flex items-center gap-3 > relative w-22 > select h-11 w-full appearance-none pr-10 pl-3 text-base + chevron absolute right-3 size-4
 page btn:  grid size-11 place-items-center rounded-control border border-border text-text-secondary
            hover:bg-surface aria-disabled:opacity-50
 ```
@@ -322,7 +345,7 @@ page btn:  grid size-11 place-items-center rounded-control border border-border 
 | ID | Rule | Verification |
 |---|---|---|
 | LST-14 | Selection column 60px with a 16px checkbox in a 44×44 label; indeterminate master; sticky selection bar with the count | B: column width 60, label 44×44, master `indeterminate` on partial selection |
-| LST-15 | At most 3 tags per cell, then a "+N" button listing the rest | B: ≤ 3 tag badges per cell |
+| LST-15 | Tags on one line: at most 3, then a "+N" button listing the rest | B: ≤ 3 tag badges per cell, all with the same top |
 | LST-16 | Clickable rows get the 50% surface background on hover and focus-within; sticky cells use the same opaque color | B: computed backgrounds equal on hover |
 | LST-17 | The row's primary action is reachable by keyboard through a real link or button in the main cell | S: each clickable row contains an `a[href]` or `button` in its `th[scope=row]` |
 | LST-18 | Sortable headers hold a button ≥ 44px with a 16px icon (active accent, inactive secondary 60%) | B: button height ≥ 44; `aria-sort` on one column only |
@@ -330,5 +353,5 @@ page btn:  grid size-11 place-items-center rounded-control border border-border 
 | LST-20 | Narrow list items: padding 16; head row title, badge, menu; `dl` 1 → 2 columns at 480px of container | B: item padding 16; `dl` columns at 479 and 480px |
 | PAG-04 | An out-of-range page shows the last page and corrects the URL | B: `?page=999` ends on page N with `page=N` in the URL |
 | PAG-05 | Cursor pagination has no Last button and no page input, and states the count on the page | S/B: 3 navigation buttons, no page input |
-| PAG-06 | Pagination controls: buttons 44×44 radius 8 gap 4; page input 56×44; size select 88×44; layout by container width | B: computed sizes; one, two or three columns at 639/640/800px |
+| PAG-06 | Pagination controls: buttons 44×44 radius 8 gap 8; page input 56×44; size select 88×44; layout by container width | B: computed sizes; one, two or three columns at 639/640/800px |
 | PAG-07 | Navigating keeps keyboard focus: `aria-disabled` while loading; a button disabled at a boundary hands focus to the page input | B: after the last Next, `document.activeElement` is the page input |

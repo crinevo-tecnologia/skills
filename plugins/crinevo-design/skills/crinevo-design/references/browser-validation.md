@@ -47,10 +47,12 @@ Inject the content of `scripts/layout-probe.js` (console, the automation tool's 
 | `crinevoProbe.box(sel)` / `crinevoProbe.gap(a, b)` | rect, paddings, font / distance and alignment | spacing rules |
 
 `run()` checks: horizontal overflow of the page, of `main` and of other scroll areas (declared dense tables and named
-focusable regions are skipped), `lang`, main landmark, skip link, CLS, targets under 44px (24px for inline text
+focusable regions are skipped), a document that scrolls behind the shell, `lang`, main landmark, skip link, CLS, targets under 44px (24px for inline text
 links), interactive elements without a name, `title` used as a hint, text under 12px, text contrast against the
 effective background, opacity of the element and its ancestors included (skips images, gradients and fading elements),
-invisible elements reserving space, table caption/scope/layout, header 44px and rows of at least 60px, actions column
+invisible elements reserving space, icons against the border of their control, controls and
+labels glued to each other,
+native select arrows, table caption/scope/layout, header 44px and rows of at least 60px, actions column
 last and 96px wide, animation durations outside the scale, reduced-motion violations, page title size and weight. A
 table restyled as a list is skipped. Treat `info` findings as prompts to look, not as failures.
 

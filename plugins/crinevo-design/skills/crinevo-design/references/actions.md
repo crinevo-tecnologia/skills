@@ -19,11 +19,12 @@ restyle or audit anything clickable, any status label or any card container.
 **Use when** the user triggers an operation (save, create, delete, open a sheet). Going to another page is a link
 (`<a>`), styled as a button only when it is the primary call to action of its area.
 
-**Anatomy:** `<button>` → icon (16px, `aria-hidden="true"`, left by default; right only for "Next" or a disclosure
-chevron) → label (verb + object, see content-writing.md).
+**Anatomy:** `<button>` → icon (16px, `aria-hidden="true"`, left by default; after the label when it points onward:
+ArrowRight in "Next" or "Start free trial", ExternalLink, disclosure chevrons) → label (verb + object, see content-writing.md).
 
 - Give every button an icon and a visible label; a button without visible text has an `aria-label` [BTN-01].
 - Keep every target at least 44×44px; only buttons inside running text may go down to 24px [BTN-02].
+- Keep the label on one line: give the button room, stack the group or shorten the text before letting it wrap.
 - Use one filled `action` button per area: page header, card, toolbar, sheet footer, dialog footer [BTN-03].
 - Pick the icon that repeats the verb: Trash2 for delete, ArrowLeft for back, X for cancel [BTN-06].
 
@@ -34,9 +35,10 @@ chevron) → label (verb + object, see content-writing.md).
 | xs | 44 | 8 / 10 | 12/16 | 44 | dense toolbars, inline in cards |
 | sm | 44 | 8 / 12 | 14/20 | 44 | toolbars, selection bars |
 | md (default) | 44 | 8 / 16 | 14/20 | — | page header, sheet and dialog actions |
-| lg | 48 | 12 / 20 | 16/24 | — | next to 48px fields, sign-in forms |
+| lg | 48 | 8 / 20 | 16/24 | — | next to 48px fields, sign-in forms |
 | xl | 56 | 14 / 24 | 16/24 | — | standalone calls to action |
 
+The heights include the border: a taller block padding would push lg to 50px, 2px off the 48px field beside it.
 All sizes: `inline-flex`, centered, gap 8, weight 500, radius 8 (`--radius-control`), 1px border (transparent when the
 tone has none, so every tone has the same height), icon 16, color/background/border transition 200ms
 (`--duration-state`, `--ease-out`).
@@ -50,7 +52,7 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
 | filled · danger | bg `--color-status-surface`, border and text `--color-danger` | bg `--color-surface` |
 | filled · success | bg `--color-status-surface`, border and text `--color-success` | bg `--color-surface` |
 | outline · action | transparent, border and text `--color-accent` | bg `--color-action`, text `--color-on-action` |
-| outline · secondary | transparent, border `--color-border`, text `--color-text-secondary` | bg `--color-surface` |
+| outline · secondary | transparent, border `--color-border`, text `--color-text` | bg `--color-surface` |
 | ghost · action / secondary | transparent, text `--color-accent` / `--color-text-secondary` | bg `--color-surface` |
 | soft · action | bg accent at 10%, text `--color-accent`; on `--color-background` | 15% (pressed 20%) |
 | text | see Text button | underline |
@@ -95,6 +97,26 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
 | Try again / Tentar novamente / Intentar de nuevo | RefreshCw |
 | Filters, More actions | Filter, EllipsisVertical |
 
+**Icons by function** [BTN-14]. Every icon says what its control does or where it leads, not only in buttons:
+
+| Function | Icon | Function | Icon |
+|---|---|---|---|
+| Notifications | Bell | Row actions, More actions | EllipsisVertical |
+| Search | Search | Filters | Filter |
+| Settings | Settings | Help | CircleQuestionMark |
+| Account | CircleUser | Sign out | LogOut |
+| Language | Languages | Theme | Monitor, Sun, Moon |
+| Open navigation | Menu | Collapse, expand sidebar | PanelLeftClose, PanelLeftOpen |
+| Import, Export | Upload, Download | Copy | Copy |
+| History | History | Opens a new tab | ExternalLink |
+
+- One meaning per icon and one icon per meaning across the product: Plus only creates or adds, never a stand-in.
+- Navigation icons depict the area (a folder for projects, a chart for reports); no two items share one.
+- Copy the drawings from the project's icon package or from lucide.dev (ISC license). Without either, draw simple 24×24
+  strokes and list them in the report as provisional.
+- No icon fits? Use a text label alone in the control and say so in the report; do not pick an unrelated one. Names are
+  Lucide's; with another set, take the equivalent drawing.
+
 **CSS**
 
 ```css
@@ -102,18 +124,21 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: var(--target-min); padding: 8px 16px;
   border: 1px solid transparent; border-radius: var(--radius-control);
-  font: 500 0.875rem/1.25rem var(--font-sans); cursor: pointer;
+  font: 500 0.875rem/1.25rem var(--font-sans); text-decoration: none; white-space: nowrap; cursor: pointer;
   transition-property: color, background-color, border-color;
   transition-duration: var(--duration-state); transition-timing-function: var(--ease-out);
 }
 .c-button > svg { width: 16px; height: 16px; flex-shrink: 0; }
 .c-button[data-size="xs"] { min-width: 44px; padding-inline: 10px; font-size: 0.75rem; line-height: 1rem; }
 .c-button[data-size="sm"] { min-width: 44px; padding-inline: 12px; }
-.c-button[data-size="lg"] { min-height: 48px; padding: 12px 20px; font-size: 1rem; line-height: 1.5rem; }
+.c-button[data-size="lg"] { min-height: 48px; padding: 8px 20px; font-size: 1rem; line-height: 1.5rem; }
 .c-button[data-size="xl"] { min-height: 56px; padding: 14px 24px; font-size: 1rem; line-height: 1.5rem; }
 .c-button[data-tone="action"] { background: var(--color-action); color: var(--color-on-action); }
 .c-button[data-tone="secondary"] { background: var(--color-surface); border-color: var(--color-border); color: var(--color-text); }
 .c-button[data-tone="danger"] { background: var(--color-status-surface); border-color: var(--color-danger); color: var(--color-danger); }
+.c-button[data-tone="success"] { background: var(--color-status-surface); border-color: var(--color-success); color: var(--color-success); }
+.c-button[data-variant="outline"] { background: transparent; border-color: var(--color-border); color: var(--color-text); }
+.c-button[data-variant="outline"]:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-surface); }
 .c-button[data-tone="action"]:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-action-hover); }
 .c-button[data-tone="secondary"]:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-border-subtle); }
 .c-button[data-tone="danger"]:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-surface); }
@@ -332,3 +357,4 @@ collection go in a listing, not in a grid of cards, unless the content is visual
 | BTN-11 | Inactive, archived and draft states are neutral; warning only when the user must act | M: every warning badge names something the user can do |
 | BTN-12 | Cards use radius 12, 1px border-subtle, padding 16/20/24/32; the footer has a top border and padding-top 16 | B: computed radius 12, padding ∈ {16, 20, 24, 32} |
 | BTN-13 | Shortcut hints use `<kbd>` with the symbol `aria-hidden` and a spoken key name in `.sr-only` | S: each `kbd` contains an `.sr-only` name |
+| BTN-14 | Every icon represents the function of its control; the same function always uses the same icon and no icon stands for two functions | M: list each icon with its control; no placeholder, no repeated meaning |

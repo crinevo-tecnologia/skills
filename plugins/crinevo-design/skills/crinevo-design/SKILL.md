@@ -20,7 +20,7 @@ metadata:
 
 An opinionated design system for web applications and their marketing pages, written as verifiable rules:
 every rule has an ID, a measurable value (px, ms, ratio, count) and a way to check it. Few colors, quiet
-separators, generous but exact spacing, every button with an icon, motion everywhere it helps and nowhere it
+separators, comfortable and exact spacing, every button with an icon, motion everywhere it helps and nowhere it
 distracts, nothing that blinks or jumps.
 
 Three modes:
@@ -51,7 +51,7 @@ Follow [references/workflows.md](references/workflows.md). In short:
    palette in `assets/`. Logo without hex → sample it only after the user confirms the color.
 5. **Browser.** When visual validation is needed, ask once which browser to use, describing capabilities, not
    tool names ([references/browser-validation.md](references/browser-validation.md)). No browser → static
-   review plus screenshots.
+   review, and ask the user for screenshots.
 6. **Single screen in a project with another design?** Warn that it creates inconsistency and ask how to proceed.
 
 ## Non-negotiable rules
@@ -67,14 +67,18 @@ often broken:
 
 **Shell and layout**
 - `100dvh` shell where only `main` scrolls [LAY-01]; sidebar 320/72px collapsing in 250ms, a drawer below
-  1280px [LAY-02]; header 56px, footer 44px [LAY-03]; content max 1792px (1280 for reading) [LAY-04].
+  1280px [LAY-02]; every navigation item has an icon on the left and, with a submenu, a chevron at the right end
+  [LAY-11]; header 56px, footer 44px [LAY-03]; content max 1792px (1280 for reading) [LAY-04].
 - Page header: h1 24/32 weight 600, subtitle 4px below, content 16px below, primary action on the right [LAY-05].
 - Layout per width is decided in CSS before the first paint, never by JavaScript state; layout shift 0 [RSP-01].
   No horizontal page scroll at any width or at 200% zoom [RSP-02]. No holes: no empty area over 25% [RSP-05].
 
 **Actions and forms**
 - Every button has a 16px icon and a label (or an `aria-label`) [BTN-01]; targets ≥44px [BTN-02]; one primary
-  per area [BTN-03]; the icon matches the verb [BTN-06]; loading replaces the icon with a spinner [BTN-07].
+  per area [BTN-03]; icons never touch the border of their component, native select arrows included [SPC-03],
+  and controls never sit glued to each other or to their label [SPC-04]; the icon matches the verb [BTN-06] and
+  every icon represents the function of its control: Bell for notifications, Plus only to create [BTN-14]; loading
+  replaces the icon with a spinner [BTN-07].
 - Controls without permission stay visible and disabled with an accessible reason — never hidden, never
   `title` [LAY-06, MNU-02, TIP-02].
 - Fields: visible label, 8px label→control, 16px between fields, 48px controls with 16px text, error below the
@@ -82,7 +86,8 @@ often broken:
 
 **Listings**
 - Toolbar (search, filters, chips) and pagination live inside the table frame [LST-01, PAG-01]. Header 44px,
-  rows 60px, cells 12px padding, vertically centered [LST-02]. Actions column last, 96px, centered [LST-03].
+  rows 60px, cells 12px padding, vertically centered [LST-02]. Actions column last, 96px, centered,
+  with an EllipsisVertical menu button in every row [LST-03].
 - Fixed table layout with widths by content type; badges, dates, counters and short codes centered [LST-04, LST-05].
 - Search debounced 350ms, filters in the URL [LST-08, LST-09]. Tables become lists by container width [LST-10].
 - Changing page or filters keeps the current rows visible with a discreet progress indicator [PAG-03].

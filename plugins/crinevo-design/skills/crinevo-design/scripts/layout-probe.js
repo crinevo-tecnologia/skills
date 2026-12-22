@@ -94,6 +94,8 @@
   }
 
   function isVisible(el) {
+    // Also false inside a closed <details>, whose content keeps a box but is not rendered.
+    if (el.checkVisibility && !el.checkVisibility()) return false;
     const style = getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
     const rect = el.getBoundingClientRect();
@@ -140,6 +142,21 @@
     if (!behind) return null;
     const fade = (color) => blend([color[0], color[1], color[2], opacity], behind);
     return { fg: fade(fg), bg: fade(bg), opacity };
+  }
+
+  /** Color of an absolutely positioned sibling painted under the text, such as a tab or segment indicator. */
+  function indicatorUnder(el) {
+    const text = el.getBoundingClientRect();
+    const [x, y] = [text.left + text.width / 2, text.top + text.height / 2];
+    for (let node = el, level = 0; node?.parentElement && level < 4; node = node.parentElement, level += 1) {
+      for (const sibling of node.parentElement.children) {
+        if (sibling === node || getComputedStyle(sibling).position !== 'absolute') continue;
+        const box = sibling.getBoundingClientRect();
+        const color = rgba(getComputedStyle(sibling).backgroundColor);
+        if (color[3] >= 1 && box.left <= x && box.right >= x && box.top <= y && box.bottom >= y) return color;
+      }
+    }
+    return null;
   }
 
   const isFading = (el) => {
@@ -193,6 +210,9 @@
       const offenders = [...el.querySelectorAll('*')].filter((child) => isVisible(child) && child.getBoundingClientRect().right > edge + 1).slice(0, 5);
       add('RSP-02', el === main ? 'error' : 'warning', `Horizontal overflow inside a scroll area: ${el.scrollWidth}px content in ${el.clientWidth}px.`, el, { offenders: offenders.map(selectorOf) });
     }
+    if (main && /auto|scroll/.test(getComputedStyle(main).overflowY) && doc.scrollHeight > doc.clientHeight + 1) {
+      add('LAY-01', 'error', `The document scrolls as well as main: ${doc.scrollHeight}px in a ${doc.clientHeight}px viewport (is main position: relative?).`, main);
+    }
     if (!doc.getAttribute('lang')) add('A11Y-03', 'error', '<html> has no lang attribute.');
     if (!document.querySelector('main, [role="main"]')) add('A11Y-03', 'warning', 'No main landmark.');
     const firstFocusable = document.querySelector(INTERACTIVE);
@@ -225,6 +245,47 @@
         if (!accessibleName(el) && !el.labels?.length) add('A11Y-04', 'error', 'Interactive element without an accessible name.', el);
       }
 
+      // Icons against the border [SPC-03]: the native arrow of a select, or an icon at the edge of a visible control.
+      if (el.tagName === 'SELECT' && !el.multiple && el.size <= 1 && style.appearance !== 'none' && style.appearance !== 'base-select') {
+        add('SPC-03', 'warning', 'Native select arrow sits against the border; use appearance: none and a chevron 12px from the edge.', el);
+      }
+      if (el.matches('button, a[href], summary, [role="button"], [role="combobox"], [role="menuitem"]') && (parseFloat(style.borderLeftWidth) > 0 || rgba(style.backgroundColor)[3] > 0)) {
+        const outer = el.getBoundingClientRect();
+        for (const icon of el.querySelectorAll('svg')) {
+          const inner = icon.getBoundingClientRect();
+          const space = Math.min(inner.left - outer.left, outer.right - inner.right);
+          if (inner.width > 0 && space < 7.5) add('SPC-03', 'warning', `Icon ${Math.max(0, Math.round(space))}px from the border of its control (minimum 8px).`, el);
+        }
+      }
+
+      // Neighbors on the same line [SPC-04]: a boxed control and the next one, a field and its label.
+      const boxed = (node) => {
+        const s = getComputedStyle(node);
+        return parseFloat(s.borderLeftWidth) > 0 || rgba(s.backgroundColor)[3] > 0;
+      };
+      const next = el.nextElementSibling;
+      if (el.matches(INTERACTIVE) && next?.matches(INTERACTIVE) && isVisible(next) && boxed(el) && boxed(next)
+        && !el.closest('[role="tablist"], [role="menu"], [role="radiogroup"], [role="listbox"], nav ul')) {
+        const [a, b] = [el.getBoundingClientRect(), next.getBoundingClientRect()];
+        const space = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+        if (Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) && space < 7.5) add('SPC-04', 'warning', `Controls ${Math.round(space)}px apart (minimum 8px).`, el);
+      }
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio|hidden)$/.test(el.type)) {
+        const field = el.getBoundingClientRect();
+        for (const label of el.labels ?? []) {
+          for (const node of label.childNodes) {
+            if (node.nodeType !== 3 && !(node instanceof Element && !node.contains(el) && hasOwnText(node))) continue;
+            if (!node.textContent.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const text = range.getBoundingClientRect();
+            const sameLine = Math.min(text.bottom, field.bottom) > Math.max(text.top, field.top);
+            const space = Math.max(field.left - text.right, text.left - field.right);
+            if (text.width > 1 && sameLine && space > -1 && space < 11.5) add('SPC-04', 'warning', `Label ${Math.round(space)}px from its field (minimum 12px on the same line).`, el);
+          }
+        }
+      }
+
       if (el.hasAttribute('title') && !/^(ABBR|IFRAME|LINK|STYLE|TITLE)$/.test(el.tagName) && !(el instanceof SVGElement)) {
         add('TIP-02', 'warning', 'The title attribute is used as a hint; use a tooltip or visible text.', el, { title: el.getAttribute('title').slice(0, 80) });
       }
@@ -234,7 +295,9 @@
         if (size < 12) add('TYP-02', 'error', `Text at ${size}px (minimum 12px).`, el, { text: el.textContent.trim().slice(0, 40) });
         const painted = paintedColors(el, style);
         if (painted && painted.opacity > 0) {
-          const contrast = ratio(painted.fg, painted.bg);
+          let contrast = ratio(painted.fg, painted.bg);
+          const under = contrast < 4.5 ? indicatorUnder(el) : null;
+          if (under) contrast = ratio(painted.fg, under);
           const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
           const minimum = large ? 3 : 4.5;
           const disabled = el.closest('[disabled], [aria-disabled="true"]');
@@ -248,7 +311,8 @@
 
     // Tables [LST-02, LST-03, LST-04, LST-12].
     for (const table of root.querySelectorAll('table')) {
-      if (!isVisible(table)) continue;
+      // Value tables of charts and closed panels are not listings.
+      if (!isVisible(table) || table.closest('figure, [inert]')) continue;
       if (!table.querySelector('caption') && !table.getAttribute('aria-label') && !table.getAttribute('aria-labelledby')) {
         add('LST-12', 'warning', 'Table without caption or accessible name.', table);
       }

@@ -97,3 +97,20 @@ test('reduced motion reaches the pseudo-elements the recipes animate [MOT-05]', 
   // An unknown pseudo-element invalidates its whole selector list, so it must not share one.
   assert.match(reduced, /\}\s*\*::details-content \{/);
 });
+
+test('selects replace the native arrow and keep the chevron away from the border [SPC-03]', () => {
+  const select = only('.c-select > select')[0].declarations;
+  assert.equal(select.get('appearance'), 'none');
+  assert.equal(select.get('padding-right'), '40px');
+  assert.equal(only('.c-select > svg')[0].declarations.get('right'), '12px');
+});
+
+test('navigation items with a submenu push the chevron to the right end [LAY-11]', () => {
+  assert.equal(only('.c-nav__item > .c-nav__chevron')[0].declarations.get('margin-left'), 'auto');
+  assert.equal(only('.c-nav__item[aria-expanded="true"] > .c-nav__chevron')[0].declarations.get('rotate'), '90deg');
+});
+
+test('main contains its absolutely positioned children, so only main scrolls [LAY-01]', () => {
+  assert.equal(only('.c-main')[0].declarations.get('position'), 'relative');
+  assert.match(read('layout-shell.md'), /<main id="main-content" tabindex="-1" class="relative /);
+});

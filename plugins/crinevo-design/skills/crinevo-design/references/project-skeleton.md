@@ -199,6 +199,8 @@ fonts/                Inter and Sora woff2 files with their licenses
   `100 800` for Sora), then set `--font-inter: "Inter"` and `--font-sora: "Sora"` on `:root` (or name the families
   exactly "Inter" and "Sora", which the token fallbacks already use).
 - The head script keeps the preferences in a cookie and in `localStorage`, so it works without a server too.
+- Without a build step every page repeats the shell markup: keep it equal, except the breadcrumb, and set the active
+  item from the URL [SKL-03].
 - `js/shell.js` only adds behavior (toggle, drawer, panels); with it disabled the page still lays out correctly from
   CSS [RSP-01].
 

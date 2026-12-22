@@ -60,6 +60,10 @@ building or auditing any chart (hand-written SVG or any chart library) or metric
   - Context = the data scope (period, filter, entity). A new context re-creates the chart and plays again; a refresh in
     the same context updates the marks in place without replaying.
   - With reduced motion, show the final state immediately.
+  - Never leave a visible chart empty or a number at 0 waiting for an event that may not come: after loading in a
+    background tab, the reveal starts when the page is shown.
+- Draw the SVG at the measured width of its box (`ResizeObserver`), with 1 unit = 1px; a scaled `viewBox` would shrink the
+  12px labels. Anchor the first axis label to the start and the last to the end, so none leaves the plot area.
 
 ```css
 .c-chart__grid { stroke: var(--color-border-subtle); }
@@ -77,14 +81,21 @@ A dashed comparison line cannot use the dash-offset draw (and has no `pathLength
 
 ```js
 function revealOnce(chart, { threshold = 0.55, delay = 180 } = {}) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { chart.dataset.revealed = ''; return; }
+  const show = () => { chart.dataset.revealed = ''; };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return show();
   const ratio = Math.min(threshold, (0.8 * (innerHeight - 64)) / chart.getBoundingClientRect().height);
-  let timer;
-  const io = new IntersectionObserver(([entry]) => {
+  let timer, inView = false;
+  const check = () => {
     clearTimeout(timer);
-    if (!entry.isIntersecting || entry.intersectionRatio < ratio || document.hidden) return;
-    timer = setTimeout(() => { chart.dataset.revealed = ''; io.disconnect(); }, delay);
+    if (inView && !document.hidden) timer = setTimeout(() => {
+      io.disconnect(); document.removeEventListener('visibilitychange', check); show();
+    }, delay);
+  };
+  const io = new IntersectionObserver((entries) => {
+    const last = entries.at(-1); // several can arrive at once: only the latest counts
+    inView = last.isIntersecting && last.intersectionRatio >= ratio - 0.01; check();
   }, { threshold: [0, ratio], rootMargin: '0px 0px -64px 0px' });
+  document.addEventListener('visibilitychange', check); // opened in a background tab: start when it is shown
   io.observe(chart);
 }
 ```
@@ -118,11 +129,11 @@ function revealOnce(chart, { threshold = 0.55, delay = 180 } = {}) {
 | Part | Measurement |
 |---|---|
 | Card | radius 12, 1px `border-subtle`, `background`, padding 16, no shadow |
-| Label | 14/20, 500, `text-secondary`; info hint: Info icon 16px in a 44px target, named "About {label}", opens a 288px hint |
+| Label | 14/20, 500, `text-secondary`; info hint: Info icon 16px, 8px after the label, in a 44px target, named "About {label}", opens a 288px hint |
 | Value | 30/36, 600, `text`, `tabular-nums`, letter-spacing −0.025em, 8px below the label |
 | Context line | 12/16, `text-secondary`, 4px below the value |
 | Progress bar | 6px track `surface`, `rounded-full`, fill `accent` (`scale` 0 → value, 250ms), 12px below the value |
-| Row of cards | each card spans 3 rows (label, value, context) of a `grid-template-rows: subgrid` grid so they align; context line and progress bar share the third; 2 rows when no card in the row has one |
+| Row of cards | `repeat(auto-fit, minmax(min(100%, 208px), 1fr))`, gap 16; each card spans 3 rows (label, value, context) of a `grid-template-rows: subgrid` grid so they align; context line and progress bar share the third; 2 rows when no card in the row has one |
 | Linked value | the value is a link with a ≥ 44px target and the accessible name "{label}: {value}" |
 | No value | "—" in `text-secondary`, no animation |
 
@@ -156,18 +167,7 @@ notice [STA-05]; empty: "—".
   has no live region, so intermediate frames are never announced.
 - Format every frame with the final precision (integers stay integers). With reduced motion, write the final value.
 
-```js
-function countUp(el, to, { from = 0, duration = 680, format = new Intl.NumberFormat(document.documentElement.lang) } = {}) {
-  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = format.format(to); return; }
-  const start = performance.now();
-  const frame = (now) => {
-    const t = Math.min(1, (now - start) / duration);
-    el.textContent = format.format(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
-    if (t < 1) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
-```
+Use `animateCounter()` from [implementation-css.md](implementation-css.md) §10, called from the reveal above.
 
 ## 7. New rules in this file
 

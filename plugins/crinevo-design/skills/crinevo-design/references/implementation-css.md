@@ -90,6 +90,8 @@ waiting for CSS [TOK-07] [LAY-07].
 :root { --font-inter: "Inter"; --font-sora: "Sora"; }
 ```
 
+- No font files at hand (no network, no license decision)? The fallback stack is ready to use: leave SKL-02 open in the
+  report. ES modules need a server, even a local one: they do not load from `file://`.
 - Inter for the interface (400/500/600; 700 only for highlights), Sora for display (650/750, landing headings)
   [TYP-03]. Both use the SIL OFL 1.1: self-host them with the license text; the skill bundles no font files.
 - `tokens.css` builds `--font-sans`/`--font-display` from `--font-inter`/`--font-sora` plus fallback stacks.
@@ -192,17 +194,18 @@ const unlock = () => { if (--locks === 0) delete scroller().dataset.scrollLocked
 // beforeClose: return false to keep it open, for example to ask about unsaved changes [FRM-09]
 export function overlay(panel, { scrim = null, below = document.getElementById('app'), dismissible = true, beforeClose = () => true } = {}) {
   const parts = scrim ? [scrim, panel] : [panel];
-  let trigger = null;
-  function open(from = document.activeElement) {
-    trigger = from; if (panel.hidden) lock();
+  let trigger = null, current = below;
+  // Pass the button: Safari does not focus it on click. under: another layer to make inert, when it varies.
+  function open(from = document.activeElement, under = below) {
+    trigger = from === document.body ? null : from; current = under; if (panel.hidden) lock();
     for (const el of parts) { el.hidden = false; el.inert = false; el.dataset.state = 'open'; }
-    below.inert = true;
+    current.inert = true;
     (panel.querySelector('[data-autofocus]') ?? panel).focus();
   }
   function close() {
     if (panel.dataset.state !== 'open') return;
     for (const el of parts) { el.dataset.state = 'closed'; el.inert = true; }
-    below.inert = false;
+    current.inert = false;
     (trigger?.isConnected ? trigger : document.querySelector('main'))?.focus({ preventScroll: true }); // [MOT-08]
     const exits = parts.flatMap((el) => el.getAnimations()).map((animation) => animation.finished);
     Promise.allSettled(exits).then(() => {
@@ -214,7 +217,7 @@ export function overlay(panel, { scrim = null, below = document.getElementById('
   const requestClose = () => { if (panel.dataset.busy !== 'true' && beforeClose()) close(); };
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); requestClose(); } });
   scrim?.addEventListener('click', () => { if (dismissible) requestClose(); });
-  return { open, close: requestClose };
+  return { open, requestClose, close }; // close() skips busy and beforeClose: after saving or discarding
 }
 ```
 
@@ -228,6 +231,54 @@ main { scrollbar-gutter: stable; }
   (cost: a blank gutter on short pages with classic scrollbars). Without support, set `padding-inline-end` to
   the scrollbar width (`offsetWidth - clientWidth`) while locked. Unlock after the exit, never at its start.
 - Sheet and dialog bodies use `overscroll-behavior: contain` so the page does not scroll at their ends.
+
+`overlay()` is for modal layers. **Menus, popovers and tooltips** are not modal: they float in `body` (a listing frame would clip them) and stay inside the viewport.
+A table creates each row menu on its first click:
+
+```js
+// floating.js: place(), menus [MNU-01..04] and tooltips [TIP-01]. CSS: overlays.md §9 to §11.
+export function place(el, anchor, { offset = 4, align = 'end' } = {}) {
+  const a = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, edge = 8;
+  const below = a.bottom + offset + h + edge <= innerHeight || a.top < h + offset + edge;
+  const x = align === 'end' ? a.right - w : align === 'center' ? a.left + (a.width - w) / 2 : a.left;
+  el.style.left = `${Math.max(edge, Math.min(x, innerWidth - w - edge))}px`;
+  el.style.top = `${below ? a.bottom + offset : a.top - offset - h}px`;
+}
+export function menu(trigger, list) {
+  const items = () => [...list.querySelectorAll('[role^="menuitem"]')];
+  const move = (i) => { const all = items(); all[(i + all.length) % all.length]?.focus(); };
+  function set(open, refocus = true) {
+    if (open === (list.dataset.state === 'open')) return;
+    trigger.setAttribute('aria-expanded', open); list.dataset.state = open ? 'open' : 'closed';
+    if (open) { list.hidden = false; list.inert = false; place(list, trigger); move(0); return; }
+    list.inert = true; if (refocus) trigger.focus({ preventScroll: true });
+    Promise.allSettled(list.getAnimations().map((a) => a.finished)).then(() => { if (list.dataset.state === 'closed') list.hidden = true; });
+  }
+  trigger.addEventListener('click', () => set(list.dataset.state !== 'open'));
+  trigger.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); set(true); } });
+  list.addEventListener('keydown', (e) => {
+    const i = items().indexOf(document.activeElement);
+    const go = { ArrowDown: () => move(i + 1), ArrowUp: () => move(i - 1), Home: () => move(0), End: () => move(-1), Escape: () => set(false), Tab: () => set(false) }[e.key];
+    if (go) { if (e.key !== 'Tab') e.preventDefault(); e.stopPropagation(); return go(); }
+    if (e.key.length === 1 && e.key !== ' ') { // typeahead: next item that starts with the letter
+      const all = items(), hit = [...all.slice(i + 1), ...all].find((el) => el.textContent.trim().toLowerCase().startsWith(e.key.toLowerCase()));
+      hit?.focus();
+    }
+  });
+  list.addEventListener('click', (e) => { if (e.target.closest('[role^="menuitem"]:not([aria-disabled="true"])')) set(false); });
+  addEventListener('pointerdown', (e) => { if (!list.contains(e.target) && !trigger.contains(e.target)) set(false, false); });
+  document.addEventListener('scroll', (e) => { if (!list.contains(e.target)) set(false, false); }, true);
+}
+export function tooltips(tip) { // one <div class="c-tooltip" role="tooltip" hidden> for every [data-tooltip]
+  let timer;
+  const show = (el, wait) => { clearTimeout(timer); timer = setTimeout(() => { tip.textContent = el.dataset.tooltip; tip.hidden = false; place(tip, el, { offset: 8, align: 'center' }); }, wait); };
+  const hide = () => { clearTimeout(timer); tip.hidden = true; };
+  document.addEventListener('pointerover', (e) => { const el = e.target.closest?.('[data-tooltip]'); if (el) show(el, 400); else if (!tip.contains(e.target)) hide(); });
+  document.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tooltip]'); if (el?.matches(':focus-visible')) show(el, 0); else hide(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  addEventListener('blur', hide); document.addEventListener('scroll', hide, true);
+}
+```
 
 ## 8. Height animation
 

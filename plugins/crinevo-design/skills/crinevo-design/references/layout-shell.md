@@ -31,7 +31,7 @@ skip link (first focusable element, hidden until focused)
 ```
 
 - Lock the frame to the viewport: `height: 100dvh; overflow: hidden`. The document never scrolls; `main` does [LAY-01].
-- `main` carries `id="main-content"`, `tabindex="-1"`, `min-height: 0`, `overflow-y: auto`. It is the skip-link
+- `main` carries `id="main-content"`, `tabindex="-1"`, `position: relative`, `min-height: 0`, `overflow-y: auto`. It is the skip-link
   target, so programmatic focus shows no outline [A11Y-03].
 - Skip link: first focusable element, "Skip to content" (pt-BR "Pular para o conteúdo", es "Saltar al contenido"),
   fixed 12px from the top-left corner, z `--z-skip-link`, slides in on focus in 150ms (`.skip-link` in
@@ -47,7 +47,8 @@ skip link (first focusable element, hidden until focused)
   height: 100dvh; overflow: hidden; background: var(--color-background); }
 /* Column 2 on purpose: with the sidebar hidden below 1280px, auto-placement would put it in the auto track. */
 .c-shell__column { grid-column: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.c-main { flex: 1; min-height: 0; overflow-y: auto; }
+/* relative: without it, absolutely positioned children (.sr-only) stretch the document and add a second scrollbar. */
+.c-main { position: relative; flex: 1; min-height: 0; overflow-y: auto; }
 .c-main:focus, .c-main:focus-visible { outline: none; }
 .c-content { width: 100%; max-width: var(--content-wide); margin-inline: auto; padding: var(--content-padding); }
 .c-content[data-width="narrow"] { max-width: var(--content-narrow); }
@@ -59,7 +60,7 @@ skip link (first focusable element, hidden until focused)
   <aside class="…sidebar…"></aside>
   <div class="col-start-2 flex min-h-0 min-w-0 flex-col">
     <header class="…header…"></header>
-    <main id="main-content" tabindex="-1" class="min-h-0 flex-1 overflow-y-auto focus:outline-none">
+    <main id="main-content" tabindex="-1" class="relative min-h-0 flex-1 overflow-y-auto focus:outline-none">
       <div class="mx-auto w-full max-w-(--content-wide) p-(--content-padding)">…</div>
     </main>
   </div>
@@ -77,10 +78,11 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 | Width | 320px expanded, 72px compact (`--shell-sidebar`, `--shell-sidebar-compact`); border-right 1px `--color-border-subtle` |
 | Top area | 56px high, aligned with the header's bottom border; padding-inline 16; border-bottom 1px subtle; collapse button 44×44, icon 20 |
 | Context switcher | 48px control; area padding 16 (12 compact); border-bottom 1px subtle |
-| Navigation | padding 16px 12px; scrolls on its own; sections 16px apart, no separators; 2px between items |
+| Navigation | padding 16px 12px; scrolls on its own; sections 16px apart, no separators; 4px between items |
 | Section label | 12/16, 600, uppercase, letter-spacing 0.05em, `--color-text-secondary`, padding 0 12px 8px |
-| Item | min-height 44, padding 8px 12px, gap 12, icon 20, text 14/20 500, radius 8 |
-| Group children | indented 32px; icon 16, gap 8; 2px apart |
+| Item | min-height 44, padding 8px 12px, gap 12, icon 20 on the left of every item, text 14/20 500, radius 8 |
+| Item with a submenu | the same, plus a ChevronRight 16 at the right end, 12px from the edge like any icon [LAY-11] |
+| Submenu items | indented 32px; icon 16 on the left, gap 8; 4px apart |
 | Account menu | trigger area padding 12, border-top 1px subtle; menu 320px (max `calc(100vw - 32px)`), opens upward, offset 8 |
 
 | State | Look |
@@ -99,12 +101,14 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
   re-measuring (charts, virtual lists) until `transitionend`.
 - Persist the mode with `setSidebarMode('compact' | 'expanded')`; the head script applies it before the first paint as
   `data-sidebar="compact"` on `<html>` (see Theme) [LAY-07].
-- Groups: a button with `aria-expanded` and `aria-controls`; chevron 16 rotates 90° in 200ms. One group open at a
+- Groups (items with a submenu): a button with `aria-expanded` and `aria-controls`: icon, label, then the chevron pushed
+  to the right end; it points right when closed and rotates 90° in 200ms. One group open at a
   time; the group holding the current page opens on navigation. Content opens with `grid-template-rows: 0fr → 1fr` +
   opacity, 250ms `--ease-standard` [MOT-03]; closed content is `inert`; Esc inside a group closes it and focuses its button.
-- Compact (72px): item and section labels become `sr-only`; items center with no inline padding; each item shows its
+- Compact (72px): item and section labels become `sr-only` and chevrons hide; items center with no inline padding; each item shows its
   label in a tooltip on hover and focus, without delay [TIP-01]. A group button opens a popover to the right (offset
-  12, collision padding 12) with the group title (14/600) and its children; choosing a child closes it.
+  12, collision padding 12) with the group title (14/600) and its children; choosing a child closes it. There
+  `aria-expanded` and `aria-controls` refer to the popover, and the inline panel stays closed.
 - Below 1280px the sidebar leaves the grid. A menu button (44×44, Menu 20, "Open navigation", `aria-expanded`) at the
   header's left opens a left drawer `--shell-drawer` = min(90vw, 320px): full height, shadow xl, slides in and out
   in 250ms `--ease-standard` over `--color-overlay`. Focus is trapped; Esc, the overlay and the X (44×44, 12px from
@@ -120,19 +124,39 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 .c-sidebar { display: none; flex-direction: column; width: var(--shell-sidebar); min-height: 0;
   border-right: 1px solid var(--color-border-subtle); background: var(--color-background);
   transition: width var(--duration-layout) var(--ease-emphasized); }
-:root[data-sidebar="compact"] .c-sidebar { width: var(--shell-sidebar-compact); }
-@media (min-width: 1280px) { .c-sidebar { display: flex; } .c-icon-button.c-menu-button { display: none; } }
+@media (min-width: 1280px) {
+  .c-sidebar { display: flex; } .c-icon-button.c-menu-button { display: none; }
+  :root[data-sidebar="compact"] .c-sidebar { width: var(--shell-sidebar-compact); }  /* the drawer below stays expanded */
+}
 .c-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; }
 .c-nav__section { margin-top: 16px; }
 .c-nav__label { padding: 0 12px 8px; font-size: 0.75rem; line-height: 1rem; font-weight: 600;
   letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-secondary); }
-.c-nav__list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.c-nav__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .c-nav__item { display: flex; align-items: center; gap: 12px; min-height: var(--target-min); padding: 8px 12px;
   border-radius: var(--radius-control); font-size: 0.875rem; line-height: 1.25rem; font-weight: 500;
   color: var(--color-text-secondary); text-decoration: none; }
 .c-nav__item:not([aria-disabled="true"], [aria-current="page"]):hover { background: var(--color-surface); color: var(--color-text); }
 .c-nav__item[aria-current="page"] { background: var(--color-action); color: var(--color-on-action); }
 .c-nav__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.c-nav__item > svg { flex-shrink: 0; width: 20px; height: 20px; }
+button.c-nav__item { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+.c-nav__item > .c-nav__chevron { width: 16px; height: 16px; margin-left: auto;
+  transition: rotate var(--duration-state) var(--ease-standard); }
+.c-nav__item[aria-expanded="true"] > .c-nav__chevron { rotate: 90deg; }
+.c-nav__submenu { display: grid; gap: 4px; margin: 0; padding: 4px 0 0 32px; list-style: none; }
+.c-nav__submenu .c-nav__item { gap: 8px; }
+.c-nav__submenu .c-nav__item > svg { width: 16px; height: 16px; }
+.c-nav__submenu .c-nav__item:focus-visible { outline-offset: -2px; }  /* the closing panel clips what leaves it */
+.c-sidebar[data-switched] > * { animation: c-fade-in var(--duration-micro) var(--ease-out); }  /* set by the toggle, never on load */
+```
+
+```html
+<li>
+  <button class="c-nav__item" type="button" aria-expanded="false" aria-controls="nav-reports">
+    <svg aria-hidden="true">…ChartLine…</svg>Reports<svg class="c-nav__chevron" aria-hidden="true">…ChevronRight…</svg></button>
+  <div class="c-disclosure__panel" id="nav-reports" data-state="closed" inert><div><ul class="c-nav__submenu">…</ul></div></div>
+</li>
 ```
 
 ```css
@@ -146,6 +170,11 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 <a class="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-text-secondary
   hover:bg-surface hover:text-text aria-[current=page]:bg-action aria-[current=page]:text-on-action
   aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-text-secondary">
+<!-- With a submenu: icon size-5, label, chevron at the right end -->
+<button class="flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-left text-sm font-medium
+  text-text-secondary hover:bg-surface hover:text-text" aria-expanded="false">
+  <svg class="size-5 shrink-0" aria-hidden="true">…</svg><span class="min-w-0 flex-1">Reports</span>
+  <svg class="size-4 shrink-0 transition-[rotate] duration-200 ease-standard in-aria-expanded:rotate-90" aria-hidden="true">…</svg></button>
 ```
 
 ## Header
@@ -169,6 +198,10 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 
 **Behavior**
 
+- Icons follow the function table of `actions.md`: Bell for notifications, Search, CircleQuestionMark for help, Monitor,
+  Sun or Moon for the theme [BTN-14].
+- Search opens a dialog (672px) with a search field and grouped results; help opens the help panel, or a menu of links when
+  there is no help content.
 - Panel buttons (notifications, activity) use `aria-haspopup="dialog"` + `aria-expanded`. On open, focus
   moves to the panel title (`tabindex="-1"`); Esc, an outside click and the X (44×44, 8px from top and right) close
   it; focus returns to the button. Panel header: title 18/600, subtitle 14 secondary 4px below, padding 16 with 64px
@@ -234,7 +267,8 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 **States and behavior** [LAY-05, RSP-03]
 
 - From 640px: one row; actions top-aligned at the right; they wrap under the text only when they do not fit.
-- Below 640px: text, then actions in a full-width grid of 2 equal columns. The primary keeps its text; secondary
+- Below 640px: text, then actions in a full-width grid of 2 equal columns, or 1 when a label would wrap (button labels
+  stay on one line). The primary keeps its text; secondary
   actions move into a "More actions" menu (EllipsisVertical 16). A single action spans both columns.
 
 | en | pt-BR | es |
@@ -246,7 +280,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 .c-page-header { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 .c-page-header h1 { margin: 0; font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 .c-page-header p { margin: 4px 0 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-text-secondary); }
-.c-page-header__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.c-page-header__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); gap: 8px; width: 100%; }
 .c-page-header__actions > :only-child { grid-column: 1 / -1; }
 .c-page-header [data-secondary] { display: none; }   /* listed in "More actions" below 640px */
 @media (min-width: 640px) {
@@ -263,7 +297,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
     <h1 class="text-2xl font-semibold text-text">Projects</h1>
     <p class="mt-1 text-sm text-text-secondary">Create and organize the projects your team works on.</p>
   </div>
-  <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+  <div class="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,156px),1fr))] gap-2 sm:flex sm:w-auto">
     <button class="hidden sm:inline-flex …">Import projects</button>
     <button class="inline-flex sm:hidden …">More actions</button>
     <button class="…">Create project</button>
@@ -278,6 +312,14 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
   `aria-current="page"` in `--color-text` and truncates with a tooltip (never `title`) [TIP-02].
 - Below 640px the trail collapses to one link to the parent: ChevronLeft 16 + parent name, 14/500 ("‹ Projects").
   Every link keeps a 44px target [LAY-10].
+
+```css
+.c-breadcrumb ol, .c-breadcrumb li { display: flex; align-items: center; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.c-breadcrumb a { display: inline-flex; align-items: center; min-width: var(--target-min); min-height: var(--target-min);
+  color: var(--color-text-secondary); text-decoration: none; }
+.c-breadcrumb a:hover { color: var(--color-text); text-decoration: underline; }
+.c-breadcrumb svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--color-text-muted); }
+```
 
 ## Theme
 
@@ -310,3 +352,4 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 | LAY-08 | Header counters 18px, 12/600 `tabular-nums`, capped at "99+", count in the button's accessible name | S/B |
 | LAY-09 | Header panels: popover 480px ≥ 768, full-screen sheet < 768; focus to the title, back to the trigger | B |
 | LAY-10 | Breadcrumb collapses to "‹ parent" below 640px; every link has a 44px target | B |
+| LAY-11 | Every navigation item has an icon on the left; an item with a submenu also has ChevronRight 16 at the right end, 90° when open | S/B: first child of each item is an icon; the chevron ends 12px from the item's right edge |

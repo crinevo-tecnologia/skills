@@ -25,39 +25,76 @@
     const head = blocks('references/implementation-css.md', 'html').find((html) => html.includes('setThemePreference'));
     new Function(head.match(/<script>([\s\S]*?)<\/script>/)[1])();
   </script>
+  <style>svg:has(use) { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <svg hidden><symbol id="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="2"/></symbol></svg>
+  <svg hidden>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="first" viewBox="0 0 24 24"><path d="m17 18-6-6 6-6M7 6v12"/></symbol>
+    <symbol id="last" viewBox="0 0 24 24"><path d="m7 18 6-6-6-6M17 6v12"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M10.3 21a2 2 0 0 0 3.4 0M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16M8 17v-3M13 17V9M18 17V5"/></symbol>
+    <symbol id="gauge" viewBox="0 0 24 24"><path d="m12 14 4-4M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  </svg>
   <div id="app" class="c-shell">
     <aside class="c-sidebar"><nav class="c-nav" aria-label="Main"><ul class="c-nav__list">
-      <li><a class="c-nav__item" href="#projects" aria-current="page"><svg width="20" height="20" aria-hidden="true"><use href="#i"/></svg>Projects</a></li>
-      <li><a class="c-nav__item" href="#reports"><svg width="20" height="20" aria-hidden="true"><use href="#i"/></svg>Reports</a></li>
-      <li><a class="c-nav__item" href="#settings" aria-disabled="true"><svg width="20" height="20" aria-hidden="true"><use href="#i"/></svg>Settings</a></li>
+      <li><a class="c-nav__item" href="#projects" aria-current="page"><svg aria-hidden="true"><use href="#folder"/></svg>Projects</a></li>
+      <li><button class="c-nav__item" type="button" aria-expanded="false" aria-controls="nav-reports" id="nav-group"><svg aria-hidden="true"><use href="#chart"/></svg>Reports<svg class="c-nav__chevron" aria-hidden="true"><use href="#right"/></svg></button>
+        <div class="c-disclosure__panel" id="nav-reports" data-state="closed" inert><div><ul class="c-nav__submenu"><li><a class="c-nav__item" href="#usage"><svg aria-hidden="true"><use href="#gauge"/></svg>Usage</a></li><li><a class="c-nav__item" href="#exports"><svg aria-hidden="true"><use href="#download"/></svg>Exports</a></li></ul></div></div></li>
+      <li><a class="c-nav__item" href="#settings" aria-disabled="true"><svg aria-hidden="true"><use href="#sliders"/></svg>Settings</a></li>
     </ul></nav></aside>
     <div class="c-shell__column">
       <header class="c-header">
-        <button class="c-icon-button c-menu-button" type="button" aria-label="Open navigation" aria-expanded="false"><svg aria-hidden="true"><use href="#i"/></svg></button>
-        <div class="c-header__end"><button class="c-icon-button" type="button" aria-label="Notifications, 3 unread"><svg aria-hidden="true"><use href="#i"/></svg><span class="c-counter" aria-hidden="true">3</span></button></div>
+        <button class="c-icon-button c-menu-button" type="button" aria-label="Open navigation" aria-expanded="false"><svg aria-hidden="true"><use href="#menu"/></svg></button>
+        <nav class="c-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="#home">Acme</a><svg aria-hidden="true"><use href="#right"/></svg></li><li aria-current="page">Projects</li></ol></nav>
+        <div class="c-header__end"><button class="c-icon-button" type="button" aria-label="Notifications, 3 unread" data-tooltip="Notifications"><svg aria-hidden="true"><use href="#bell"/></svg><span class="c-counter" aria-hidden="true">3</span></button></div>
       </header>
       <main id="main-content" class="c-main" tabindex="-1"><div class="c-content">
         <header class="c-page-header">
           <div><h1>Projects</h1><p>Create and organize projects.</p></div>
           <div class="c-page-header__actions" data-long>
-            <button class="c-button" type="button" data-tone="secondary" data-secondary><svg aria-hidden="true"><use href="#i"/></svg>Import projects</button>
-            <button class="c-button" type="button" data-tone="secondary" data-more><svg aria-hidden="true"><use href="#i"/></svg>More actions</button>
-            <button class="c-button" type="button" data-tone="action" id="create"><svg aria-hidden="true"><use href="#i"/></svg>Create project</button>
+            <button class="c-button" type="button" data-tone="secondary" data-secondary><svg aria-hidden="true"><use href="#upload"/></svg>Import projects</button>
+            <button class="c-button" type="button" data-tone="secondary" data-more><svg aria-hidden="true"><use href="#more"/></svg>More actions</button>
+            <button class="c-button" type="button" data-tone="action" id="create"><svg aria-hidden="true"><use href="#plus"/></svg>Create project</button>
           </div>
         </header>
         <div data-long>
           <section class="c-listing" aria-label="Projects">
-            <div class="c-listing__toolbar"><input class="c-input" type="search" aria-label="Search projects" placeholder="Search projects"></div>
+            <div class="c-listing__toolbar">
+              <div class="c-listing__toolbar-row">
+                <input class="c-input" type="search" aria-label="Search projects" placeholder="Search projects">
+                <span class="c-select"><select class="c-input" aria-label="Status"><option>All statuses</option></select><svg aria-hidden="true"><use href="#down"/></svg></span>
+                <button class="c-button" type="button" data-tone="secondary" data-size="lg"><svg aria-hidden="true"><use href="#sliders"/></svg>Filters (2)</button>
+              </div>
+              <div class="c-chips"><button class="c-chip" type="button" aria-label="Remove filter Owner: Ana">Owner: Ana<svg width="16" height="16" aria-hidden="true"><use href="#x"/></svg></button><button class="c-chip" type="button" aria-label="Remove filter Priority: High">Priority: High<svg width="16" height="16" aria-hidden="true"><use href="#x"/></svg></button></div>
+            </div>
+            <div class="c-selection"><span role="status" style="font-weight:600">2 selected</span><button class="c-button" type="button" data-tone="danger" data-size="sm" style="margin-left:auto"><svg aria-hidden="true"><use href="#trash"/></svg>Delete projects</button></div>
             <table class="c-listing__table"><caption class="sr-only">Projects</caption>
-              <thead><tr><th scope="col">Name</th><th scope="col" data-priority="low" style="width:160px">Owner</th><th scope="col" data-align="center" style="width:112px">Status</th><th scope="col" data-align="center" style="width:128px">Updated</th><th scope="col" class="c-listing__actions">Actions</th></tr></thead>
+              <thead><tr><th scope="col" aria-sort="ascending"><button class="c-sort" type="button">Name<svg width="16" height="16" aria-hidden="true"><use href="#down"/></svg></button></th><th scope="col" data-priority="low" style="width:160px">Owner</th><th scope="col" data-align="center" style="width:112px">Status</th><th scope="col" data-align="center" style="width:128px">Updated</th><th scope="col" class="c-listing__actions">Actions</th></tr></thead>
               <tbody></tbody></table>
             <ul class="c-listing__list"></ul>
-            <div class="c-pagination"><label>Items per page <select class="c-input" style="width:88px;height:44px"><option>20</option></select></label><nav aria-label="Pagination"><button class="c-icon-button" type="button" aria-label="Next page"><svg aria-hidden="true"><use href="#i"/></svg></button></nav><span role="status">1–4 of 4 items</span></div>
+            <div class="c-pagination"><label>Items per page <span class="c-select"><select class="c-input"><option>20</option><option>100</option></select><svg aria-hidden="true"><use href="#down"/></svg></span></label><nav aria-label="Pagination">
+                <button class="c-icon-button" type="button" data-edge style="border:1px solid var(--color-border)" aria-label="First page"><svg aria-hidden="true"><use href="#first"/></svg></button>
+                <button class="c-icon-button" type="button" style="border:1px solid var(--color-border)" aria-label="Previous page"><svg aria-hidden="true"><use href="#left"/></svg></button>
+                <input class="c-input" inputmode="numeric" value="1" aria-label="Current page" style="width:56px;height:44px;text-align:center"><span>of 12</span>
+                <button class="c-icon-button" type="button" style="border:1px solid var(--color-border)" aria-label="Next page"><svg aria-hidden="true"><use href="#right"/></svg></button>
+                <button class="c-icon-button" type="button" data-edge style="border:1px solid var(--color-border)" aria-label="Last page"><svg aria-hidden="true"><use href="#last"/></svg></button>
+              </nav><span role="status">1–4 of 4 items</span></div>
           </section>
+          <div class="c-tabs" role="tablist" aria-label="Sections" style="margin-top:16px"><button class="c-tab" type="button" role="tab" aria-selected="true">Overview</button><button class="c-tab" type="button" role="tab" aria-selected="false" tabindex="-1">Members</button><button class="c-tab" type="button" role="tab" aria-selected="false" tabindex="-1">Activity</button><span class="c-tabs__indicator"></span></div>
           <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:16px">
             <article class="c-kpi"><div class="c-kpi__label">Open tasks</div><div class="c-kpi__value">1,284</div><div class="c-kpi__context">12 more than last week</div></article>
             <article class="c-kpi"><div class="c-kpi__label">Overdue</div><div class="c-kpi__value">7</div></article>
@@ -65,6 +102,7 @@
           <svg class="c-chart" width="200" height="60" role="img" aria-label="Two sample series"><path class="c-chart__line" data-series="1" pathLength="1" d="M0 50L200 10"/><path class="c-chart__line" data-series="2" pathLength="1" d="M0 10L200 50"/></svg>
           <div class="c-faq"><details name="faq"><summary style="padding:20px 4px">Can I cancel?</summary><div class="c-faq__answer">Yes, at any time.</div></details></div>
           <label style="display:flex;align-items:center;gap:12px;width:max-content"><span>Notify members</span><button class="c-switch" type="button" role="switch" aria-checked="false" aria-label="Notify members"><span class="c-switch__thumb"></span></button></label>
+          <p>End of the page<span class="sr-only"> (text for screen readers below the fold must not make the document scroll)</span></p>
         </div>
       </div></main>
     </div>
@@ -74,26 +112,33 @@
   <div class="c-overlay" data-state="closed" hidden id="sheet-scrim"></div>
   <section class="c-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1" data-state="closed" hidden id="sheet">
     <header class="c-sheet__header"><h2 class="c-sheet__title" id="sheet-title">Create project</h2><p class="c-sheet__subtitle">Set the name and dates.</p>
-      <button class="c-icon-button c-sheet__close" type="button" aria-label="Close" data-close><svg aria-hidden="true"><use href="#i"/></svg></button></header>
+      <button class="c-icon-button c-sheet__close" type="button" aria-label="Close" data-close><svg aria-hidden="true"><use href="#x"/></svg></button></header>
     <div class="c-sheet__body"><form class="c-form"><div class="c-form__grid">
       <div class="c-field"><label class="c-field__label" for="name">Name<span class="c-field__required" aria-hidden="true">*</span></label><input class="c-input" id="name" required data-autofocus aria-invalid="true" aria-describedby="name-error"><p class="c-field__error" id="name-error" role="alert">Enter the project name.</p></div>
       <div class="c-field"><label class="c-field__label" for="due">Due date</label><input class="c-input" id="due" type="date"></div>
     </div></form></div>
-    <footer class="c-sheet__footer"><button class="c-action-link" type="button" data-close><svg width="16" height="16" aria-hidden="true"><use href="#i"/></svg>Back</button>
-      <div class="c-sheet__actions"><button class="c-button" type="button" data-tone="danger" id="discard"><svg aria-hidden="true"><use href="#i"/></svg>Discard</button><button class="c-button" type="button" data-tone="action"><svg aria-hidden="true"><use href="#i"/></svg>Create project</button></div></footer>
+    <footer class="c-sheet__footer"><button class="c-action-link" type="button" data-close><svg width="16" height="16" aria-hidden="true"><use href="#back"/></svg>Back</button>
+      <div class="c-sheet__actions"><button class="c-button" type="button" data-tone="danger" id="discard"><svg aria-hidden="true"><use href="#trash"/></svg>Discard</button><button class="c-button" type="button" data-tone="action"><svg aria-hidden="true"><use href="#plus"/></svg>Create project</button></div></footer>
   </section>
   <div class="c-overlay" data-kind="dialog" data-level="confirm" data-stacked data-state="closed" hidden id="confirm-scrim"></div>
   <section class="c-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" tabindex="-1" data-level="confirm" data-state="closed" hidden id="confirm">
     <h2 class="c-dialog__title" id="confirm-title">Discard changes?</h2><p class="c-dialog__description" id="confirm-text">Changes you haven't saved will be lost.</p>
-    <div class="c-dialog__footer"><button class="c-button" type="button" data-tone="secondary" data-autofocus data-close><svg aria-hidden="true"><use href="#i"/></svg>Back</button><button class="c-button" type="button" data-tone="danger"><svg aria-hidden="true"><use href="#i"/></svg>Discard changes</button></div>
+    <div class="c-dialog__footer"><button class="c-button" type="button" data-tone="secondary" data-autofocus data-close><svg aria-hidden="true"><use href="#back"/></svg>Back</button><button class="c-button" type="button" data-tone="danger"><svg aria-hidden="true"><use href="#trash"/></svg>Discard changes</button></div>
   </section>
+  <div class="c-menu" role="menu" aria-label="Project actions" data-state="closed" hidden id="row-menu">
+    <button class="c-menu__item" type="button" role="menuitem" tabindex="-1"><svg width="16" height="16" aria-hidden="true"><use href="#upload"/></svg>Export project</button>
+    <div class="c-menu__separator" role="separator"></div>
+    <button class="c-menu__item" type="button" role="menuitem" tabindex="-1" data-tone="danger"><svg width="16" height="16" aria-hidden="true"><use href="#trash"/></svg>Delete project</button>
+  </div>
+  <div class="c-tooltip" role="tooltip" hidden id="tip"></div>
+  <div class="c-toasts" id="toasts" hidden><div class="c-toast" role="status"><svg aria-hidden="true"><use href="#folder"/></svg><p class="c-toast__text">Project created.</p><button class="c-icon-button" type="button" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button></div></div>
   <dialog class="c-dialog" id="native" aria-label="Native dialog"><p>Native dialog</p></dialog>
 
   <script>
     const names = [['Project Alpha', 'success', 'Active'], ['Project Beta', '', 'Draft'], ['Project Gamma', 'warning', 'Expiring'], ['Project Delta', 'accent', 'New']];
     const main = (n) => `<a class="c-listing__main" href="#${n}"><span class="c-listing__name">${n}</span><span class="c-listing__meta">12 tasks · Updated today</span></a>`;
     const badge = (tone, label) => `<span class="c-badge" data-tone="${tone}">${label}</span>`;
-    const menu = (n) => `<button class="c-icon-button" type="button" aria-label="Actions for ${n}"><svg aria-hidden="true"><use href="#i"/></svg></button>`;
+    const menu = (n) => `<button class="c-icon-button" type="button" aria-label="Actions for ${n}"><svg aria-hidden="true"><use href="#more"/></svg></button>`;
     document.querySelector('tbody').innerHTML = names.map(([n, t, l]) => `<tr data-clickable><th scope="row">${main(n)}</th><td data-priority="low">owner@example.com</td><td data-align="center">${badge(t, l)}</td><td data-align="center" class="num">12/18/2026</td><td class="c-listing__actions">${menu(n)}</td></tr>`).join('');
     document.querySelector('.c-listing__list').innerHTML = names.map(([n, t, l]) => `<li class="c-listing__item"><div style="display:flex;gap:12px;align-items:center"><div style="flex:1;min-width:0">${main(n)}</div>${badge(t, l)}${menu(n)}</div></li>`).join('');
     if (location.search.includes('short')) document.querySelectorAll('[data-long]').forEach((el) => el.remove());
@@ -101,13 +146,26 @@
   <script src="../../plugins/crinevo-design/skills/crinevo-design/scripts/layout-probe.js"></script>
   <script type="module">
     const source = blocks('references/implementation-css.md', 'js').find((js) => js.startsWith('// overlay.js'));
-    const { overlay } = await import(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+    const module = (code) => import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    const { overlay } = await module(source);
+    const { menu, tooltips } = await module(blocks('references/implementation-css.md', 'js').find((js) => js.startsWith('// floating.js')));
     const $ = (id) => document.getElementById(id);
     const sheet = overlay($('sheet'), { scrim: $('sheet-scrim') });
     const confirm = overlay($('confirm'), { scrim: $('confirm-scrim'), below: $('sheet'), dismissible: false });
     $('create')?.addEventListener('click', (e) => sheet.open(e.currentTarget));
     $('discard').addEventListener('click', (e) => confirm.open(e.currentTarget));
-    for (const [panel, controller] of [['sheet', sheet], ['confirm', confirm]]) $(panel).querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', controller.close));
+    for (const [panel, controller] of [['sheet', sheet], ['confirm', confirm]]) $(panel).querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', controller.requestClose));
+    $('nav-group').addEventListener('click', ({ currentTarget }) => {
+      const open = currentTarget.getAttribute('aria-expanded') !== 'true';
+      currentTarget.setAttribute('aria-expanded', open);
+      $('nav-reports').dataset.state = open ? 'open' : 'closed';
+      $('nav-reports').inert = !open;
+    });
+    const more = document.querySelector('tbody .c-icon-button');
+    if (more) { more.setAttribute('aria-haspopup', 'menu'); menu(more, $('row-menu')); }
+    tooltips($('tip'));
+    const tab = document.querySelector('.c-tab[aria-selected="true"]');
+    if (tab) Object.assign(document.querySelector('.c-tabs__indicator').style, { width: `${tab.offsetWidth}px`, translate: `${tab.offsetLeft}px` });
     window.recipes = { sheet, confirm };
   </script>
 </body>

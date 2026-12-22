@@ -262,12 +262,13 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   VariantProps<typeof buttonVariants> & { icon: LucideIcon; iconEnd?: boolean; busy?: boolean }
 
 export function Button({ icon: Icon, iconEnd, busy, size, tone, className, disabled, type = 'button',
-  children, ...props }: ButtonProps) {
+  onClick, children, ...props }: ButtonProps) {
   const glyph = busy
     ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
     : <Icon className="size-4" aria-hidden="true" />
   return (
-    <button type={type} className={buttonVariants({ size, tone, className })} disabled={disabled || busy} {...props}>
+    <button type={type} className={buttonVariants({ size, tone, className })} disabled={disabled}
+      aria-disabled={busy || undefined} {...props} onClick={busy ? (event) => event.preventDefault() : onClick}>
       {!iconEnd && glyph}{children}{iconEnd && glyph}
     </button>
   )
@@ -276,8 +277,8 @@ export function Button({ icon: Icon, iconEnd, busy, size, tone, className, disab
 
 - Heights: xs, sm, md 44 px; lg 48; xl 56 [BTN-02]. One `tone="action"` per area [BTN-03]. The icon repeats
   the verb (Trash2 for delete, ArrowLeft for back) [BTN-06].
-- Busy: the spinner replaces the icon, the label becomes "Saving…" (passed as children), the button is disabled
-  [BTN-07]. Disabled: 50 % opacity plus a reason when not obvious [BTN-05]; `not-aria-disabled:enabled:hover:` keeps
+- Busy: the spinner replaces the icon, the label becomes "Saving…" (passed as children), the button ignores
+  clicks but keeps focus [BTN-07]. Disabled: 50 % opacity plus a reason when not obvious [BTN-05]; `not-aria-disabled:enabled:hover:` keeps
   it still.
 - `className` is appended, not merged. If consumers may override classes, merge with a class-merging helper
   configured with the custom theme names, or do not accept overrides.
