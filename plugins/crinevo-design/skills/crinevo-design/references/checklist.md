@@ -24,17 +24,17 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | ID | Rule | Check |
 |---|---|---|
 | TOK-01 | Screens use semantic tokens only; no raw colors outside theme files | S: 0 hex/rgb/hsl/oklch literals and palette classes outside themes |
-| TOK-02 | Every role exists in light and dark | S: `check-contrast --strict` |
+| TOK-02 | Every role exists in light and dark | S: `check-contrast --strict` exits 0 |
 | TOK-03 | Text ≥4.5:1; text ≥24px (or ≥18.66px bold) ≥3:1 | S/B: `check-contrast`, probe |
 | TOK-04 | Control borders and focus ≥3:1 against the adjacent background | S/B |
 | TOK-05 | Status messages: neutral status surface, color only in border, icon and text; badges tinted 10% (15% only on the page background); muted text never on the status surface | S/M |
 | TOK-06 | Color is never the only carrier of meaning | M |
 | TOK-07 | System/light/dark themes without a flash on load | B: no background change after first paint |
 | TOK-08 | Every action fill carries on-action content and every accent fill on-accent; accent for text, icons and indicators, action for primary fills and the active item | S |
-| TOK-09 | Media queries only at 640/768/1024/1280/1536 (min-width) | S |
+| TOK-09 | Media queries only at 640/768/1024/1280/1536 (min-width); 1000 only on the landing | S |
 | TOK-10 | Shadows only on floating layers (sm selection bar; lg popover, tooltip, dialog; xl sheet, drawer, menu; showcase landing mockups) | S |
 | TOK-11 | Ask for the brand color once (hex); without an answer use the default palette; sample a logo only after the user confirms | M |
-| TOK-12 | Palette files come from generate-palette.mjs and are not edited by hand; check-contrast.mjs passes on the project's tokens | S |
+| TOK-12 | Palette files come from generate-palette.mjs and are not edited by hand; check-contrast.mjs passes on the project's tokens with every pair checked | S |
 
 ## Typography and scales
 | ID | Rule | Check |
@@ -68,7 +68,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | RSP-03 | Below 640: secondary header actions move to "More actions", the primary keeps its text, two actions share a 2-column grid | B/M |
 | RSP-04 | Below 768: secondary toolbar buttons become icon-only with an accessible name and a tooltip | B/M |
 | RSP-05 | No holes: no empty column or area over 25% of the usable width at any band | B/M |
-| RSP-06 | Components adapt with container queries; media queries only for the shell and page-level layout | S |
+| RSP-06 | Components adapt with container queries; media queries only for the shell and page-level layout (list in responsive.md) | S |
 | RSP-07 | No hover-only affordances | B |
 | RSP-08 | Safe areas respected on fixed edges (viewport-fit=cover, env(safe-area-inset-*)) | S/B |
 
@@ -98,7 +98,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | FRM-04 | Error: 14px danger text below the field, `role="alert"`, `aria-describedby` + `aria-invalid`, danger border | S/B |
 | FRM-05 | Required fields: asterisk + `required`; no mixed "(optional)" markers | S |
 | FRM-06 | Validate on submit, clear on edit; messages state the rule or the fix | M |
-| FRM-07 | Save disabled while pristine, saving, or with a required value missing or an unresolved error shown | B |
+| FRM-07 | Save disabled only while pristine or saving; with invalid values it stays enabled and submitting shows the errors | B |
 | FRM-08 | One column below 640px of container width, two above, gap 16 | B |
 | FRM-09 | Unsaved changes: confirm before closing and guard `beforeunload` | B/M |
 | FRM-10 | A form is dirty only while values differ from the saved ones | B |
@@ -112,7 +112,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | ID | Rule | Check |
 |---|---|---|
 | LST-01 | Frame radius 12 with subtle border; search and filters inside it, at the top, with a separator | B |
-| LST-02 | Header 44px; rows 60px; cell padding 12px; vertically centered; 1px subtle dividers | B |
+| LST-02 | Header 44px; rows 60px (taller only when a name or text wraps); cell padding 12px; vertically centered; 1px subtle dividers | B |
 | LST-03 | "Actions" is the last column, 96px, centered, left border, 44px menu button | B |
 | LST-04 | Fixed table layout; elastic main column; other widths by content type | S/B |
 | LST-05 | Badges, dates, counters, codes and short enums centered; free text left-aligned | B |
@@ -127,7 +127,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | LST-14 | Selection column 60px, 16px checkbox in a 44px label, indeterminate master, sticky selection bar | B |
 | LST-15 | At most 3 tags per cell, then "+N" | B |
 | LST-16 | Hover and focus-within use surface at 50%; sticky cells use the same opaque color | B |
-| LST-17 | The row's main action is reachable by keyboard through a link or button in the main cell | S |
+| LST-17 | The row's main action is reachable by keyboard through a link or button in the main cell, ≥44px high around name and meta | S/B |
 | LST-18 | Sorting: ≥44px button in the header cell, 16px icon (accent active, secondary 60% inactive), aria-sort only on the active column | B |
 | LST-19 | Search, filter, sort and page size return to page 1 and update the URL with history replace, without scrolling | B |
 | LST-20 | Narrow-list item: padding 16; title, badge and menu; definition list 1→2 columns at 480px | B |
@@ -165,7 +165,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | MNU-04 | A menu item that opens an overlay closes the menu first; focus returns to the menu trigger afterwards | B |
 | TIP-01 | Tooltips only for icon names and short info; 400ms delay; hover and focus; 150ms fade | B |
 | TIP-02 | No `title` attribute used as a hint | S |
-| TIP-03 | Info hint: 24×24 trigger named "About {topic}", opens on hover, focus and click/tap; 288px popover reachable by keyboard | B |
+| TIP-03 | Info hint: 44×44 trigger (icon 16, 24px footprint) named "About {topic}", opens on hover, focus and click/tap; 288px popover reachable by keyboard | B |
 | TIP-04 | Control hints only name an icon or explain a block, show without delay at 12px, and repeat in the accessible name or description | S/B |
 | TST-01 | Toasts top center, 4s (+2s with description, +4s with action), close button, object + past participle | M |
 | TST-02 | Validation and form errors never appear as toasts | M |
@@ -174,7 +174,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 ## States
 | ID | Rule | Check |
 |---|---|---|
-| STA-01 | Known layouts load with skeletons at the final size | B: CLS 0 from skeleton to content |
+| STA-01 | Known layouts load with skeletons at the final size; list rows follow the last known count or the visible area | B: CLS 0 from skeleton to content |
 | STA-02 | Spinners only for point actions (a button, opening a dialog) | M |
 | STA-03 | Refresh indicator after 700ms, visible at least 400ms, space reserved | B |
 | STA-04 | Empty without data (create action) differs from no results ("Clear filters") | M |
@@ -197,7 +197,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 | MOT-02 | Easing only from the defined curves; loops (spinner, skeleton pulse) are exempt | S |
 | MOT-03 | Expand/collapse 250ms; chevron 180° in place, 90° for navigation groups | B |
 | MOT-04 | Tabs: indicator 200ms plus height/content transition | B |
-| MOT-05 | With reduced motion no animation exceeds 1ms; counters and charts show final values | B |
+| MOT-05 | With reduced motion no animation exceeds 1ms, `::backdrop` and `::details-content` included; counters and charts show final values | B |
 | MOT-06 | Animate only transform, opacity, clip-path, grid-template-rows and height via WAAPI; named exceptions: sidebar width, tab indicator size, color transitions, chart stroke-dashoffset | S |
 | MOT-07 | Charts 700ms once per context, triggered at 55% visibility; counters 680ms | B |
 | MOT-08 | A closing overlay is inert and focus is already on the trigger while its exit animation runs | B |

@@ -113,13 +113,14 @@ Icon in the tone color; title and message in `--color-text`. Danger notices use 
   in tables, same line heights, same widths for fixed columns; the swap to content has CLS 0 [STA-01].
 - Skeleton blocks: `--color-skeleton`, radius 6, `aria-hidden="true"`, opacity pulse loop (none with reduced
   motion). The region carries `aria-busy="true"` and an sr-only `role="status"` "Loading…".
-- Route-level fallbacks render the page skeleton: page header, toolbar, frame with skeleton rows up to the page size.
+- Route-level fallbacks render the page skeleton: page header, toolbar, frame with skeleton rows (last known count, or
+  as many as fit the visible area), so few records do not collapse the page when they arrive.
 - Spinners only for point actions: a button running its action (LoaderCircle replaces its icon, gerund label
   "Saving…"), a trigger preparing an overlay, the dialog title indicator [STA-02]. Never a full-page or full-table
   spinner; never replace loaded data with a spinner [PAG-03].
 - Refetch (page, filter, background refresh): keep the previous data; show a 2px `--color-accent` bar at 70%
-  opacity at the top of the frame + sr-only status, only after 700ms, visible at least 400ms, in reserved space
-  (absolutely positioned) [STA-03].
+  opacity along the bottom edge of the toolbar (the top edge of a region without one) + sr-only status, only after
+  700ms, visible at least 400ms, absolutely positioned so nothing moves [STA-03].
 - A revalidation that returns the same data changes nothing in the DOM: stable keys, structural sharing, no
   remount [STA-08].
 
@@ -154,8 +155,9 @@ Icon in the tone color; title and message in `--color-text`. Danger notices use 
 - Background refresh failing with data shown: stale-data strip, neutral, radius 8, 1px `--color-border-subtle`,
   padding 4/12, 14px `--color-text-secondary`: "Couldn't refresh. Showing the last loaded data." + "Try again" text
   button. While retrying: "Trying to refresh…" with a spinning RefreshCw for at least 800ms [STA-13].
-- Action failures (save, delete) appear where the action lives: a notice at the top of the form or dialog; a toast
-  only when that place has closed. No codes, status numbers or exception names in the text [TXT-10].
+- Action failures (save, delete) appear where the action lives: a notice at the end of the form or dialog body, above
+  the footer [FRM-15]; a toast only when that place has closed. No codes, status numbers or exception names in the
+  text [TXT-10].
 
 ## 6. Permission and read-only
 
@@ -178,7 +180,8 @@ Icon in the tone color; title and message in `--color-text`. Danger notices use 
 
 ## 8. Conflict, missing dependency and connection
 
-- Conflict 409 on save [STA-12]: keep the form and the user's values; danger notice at the top of the form, title
+- Conflict 409 on save [STA-12]: keep the form and the user's values; danger notice at the top of the form (it concerns
+  every field, unlike other failures), title
   "This item changed while you were editing", message "Refresh the data to see the latest version, then apply your
   changes again.", action "Refresh data" (RefreshCw). With unsaved changes, refreshing goes through the discard
   flow with the action "Discard changes and reload" (see [overlays.md](overlays.md)).

@@ -19,7 +19,7 @@ These must exist and pass their rules before any feature screen is built [SKL-01
 |---|---|---|
 | Generated tokens (light, dark, system) with a passing contrast report | `color-system.md`, `tokens.md` | TOK-01..07, SKL-04 |
 | Fonts (Inter for the interface, Sora for display) loaded by the project | `tokens.md` | SKL-02 |
-| Theme script in `<head>` and a theme selector | `layout-shell.md` › Theme | TOK-07 |
+| Theme and sidebar script in `<head>`, and a theme selector | `implementation-css.md` §2, `layout-shell.md` › Theme | TOK-07, LAY-07 |
 | Base layer (`assets/base.css`): focus, links, selection, skip link, reduced motion | `accessibility.md`, `motion.md` | A11Y-01, A11Y-03, MOT-05 |
 | App shell: sidebar or drawer, header, `main`, footer | `layout-shell.md` | LAY-01..10 |
 | Page header | `layout-shell.md` | LAY-05, RSP-03 |
@@ -38,7 +38,7 @@ These must exist and pass their rules before any feature screen is built [SKL-01
 3. **Wire the fonts.** Load Inter (variable) and Sora (variable, weights up to 800) yourself, both SIL OFL 1.1; expose
    them as `--font-inter` and `--font-sora`. The tokens resolve `--font-sans` and `--font-display` from those
    variables [SKL-02].
-4. **Add the theme script** as the first child of `<head>` and the color-scheme and theme-color metas.
+4. **Add the head script** after the color-scheme and theme-color metas and before the stylesheets.
 5. **Build the shell** (`layout-shell.md`): skip link, sidebar with persisted mode, header, `main#main-content`,
    footer. Check LAY-01 and RSP-01 at 375, 768 and 1280px before moving on.
 6. **Add the page header** with one primary action.
@@ -82,7 +82,7 @@ src/
 │   └── base.css                   copy of assets/base.css
 ├── lib/
 │   ├── fonts.ts                   Inter and Sora
-│   └── theme-script.ts            the head script from layout-shell.md › Theme, as a string
+│   └── theme-script.ts            the head script from implementation-css.md §2, as a string
 └── messages/                      en.json, pt-BR.json, es.json
 ```
 
@@ -136,7 +136,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 - `suppressHydrationWarning` sits on `<html>` only, because the script changes its class and data attributes before
   hydration. Add `viewport-fit=cover` to the viewport meta when the app runs edge to edge [RSP-08].
-- The script reads the `theme` and `sidebar` cookies in the browser, so pages can stay static. Reading the cookies on
+- Next.js may place the metas after the script; it applies them again on `DOMContentLoaded`. The script reads the
+  `theme` and `sidebar` preferences in the browser, so pages can stay static. Reading the cookies on
   the server as well is optional.
 - Take the two `themeColor` values from the generated tokens; they change with the brand color.
 - Text comes from `messages/*.json` when there is more than one language; keys per area (`shell.skipToContent`,
@@ -165,7 +166,7 @@ fonts/                Inter and Sora woff2 files with their licenses
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fefeff">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151618">
-  <script>/* head script from layout-shell.md › Theme */</script>
+  <script>/* head script from implementation-css.md §2 */</script>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/shell.css">
@@ -197,7 +198,7 @@ fonts/                Inter and Sora woff2 files with their licenses
 - Fonts: declare `@font-face` with `font-display: swap` and a weight range (`font-weight: 100 900` for Inter,
   `100 800` for Sora), then set `--font-inter: "Inter"` and `--font-sora: "Sora"` on `:root` (or name the families
   exactly "Inter" and "Sora", which the token fallbacks already use).
-- Without a server, a static site may store the preference in `localStorage` and read it in the same head script.
+- The head script keeps the preferences in a cookie and in `localStorage`, so it works without a server too.
 - `js/shell.js` only adds behavior (toggle, drawer, panels); with it disabled the page still lays out correctly from
   CSS [RSP-01].
 

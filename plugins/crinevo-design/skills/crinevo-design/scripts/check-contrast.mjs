@@ -10,17 +10,18 @@
 //   --prefix <p>   Custom property prefix of the roles (default "color-", i.e. --color-text).
 //   --map <file>   JSON object mapping role → custom property name, for projects with other names,
 //                  e.g. { "text": "--foreground", "action": "--primary", "on-action": "--primary-foreground" }.
-//   --strict       Treat missing roles as failures.
+//   --strict       Also fail when a role is missing, when there is no dark theme or when the dark theme only
+//                  inherits a role from the light one.
 //   --json         Print JSON instead of a Markdown table.
-// Light theme blocks: :root, :host, .light, @theme. Dark theme blocks: selectors with .dark
-// (or, when no .dark block exists, @media (prefers-color-scheme: dark)).
-// Exit codes: 0 = all checked pairs pass, 1 = failure (or missing roles with --strict), 2 = invalid input.
+// Light theme blocks: :root, :host, .light, @theme. Dark theme blocks: selectors with .dark or a data attribute
+// such as [data-theme="dark"] (or, when there is none, @media (prefers-color-scheme: dark)).
+// Exit codes: 0 = all checked pairs pass, 1 = failure (see --strict), 2 = invalid input or no pair to check.
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { contrast, parseColor, round2 } from './color.mjs';
-import { PAIRS, ROLES } from './generate-palette.mjs';
+import { parseColor, round2 } from './color.mjs';
+import { PAIRS, ROLES, pairName, pairRatio } from './generate-palette.mjs';
+import { isMain } from './is-main.mjs';
 
 /** Minimal CSS walker: returns [{ selector, atRules: [], declarations: Map }]. */
 export function parseCssBlocks(css) {
@@ -57,13 +58,16 @@ export function parseCssBlocks(css) {
   return blocks;
 }
 
+const DARK_SELECTOR = /\.dark\b|\[data-[\w-]*(?:theme|mode|scheme)\s*[~|^$*]?=\s*["']?dark["']?\s*\]/;
+const LIGHT_SELECTOR = /(^|,)\s*(:root|:host|html|\.light)\b|\[data-[\w-]*(?:theme|mode|scheme)\s*[~|^$*]?=\s*["']?light["']?\s*\]/;
+
 function classify(block) {
   const sel = block.selector;
   const darkMedia = block.atRules.some((a) => /prefers-color-scheme\s*:\s*dark/.test(a));
-  const darkClass = /\.dark\b/.test(sel.replace(/:not\([^)]*\)/g, ''));
+  const darkClass = DARK_SELECTOR.test(sel.replace(/:not\([^)]*\)/g, ''));
   if (darkClass) return 'dark';
   if (darkMedia) return 'dark-media';
-  if (/^@theme\b/.test(sel) || /(^|,)\s*(:root|:host|html|\.light)\b/.test(sel)) return 'light';
+  if (/^@theme\b/.test(sel) || LIGHT_SELECTOR.test(sel)) return 'light';
   return null;
 }
 
@@ -79,8 +83,8 @@ export function collectThemes(cssTexts) {
       for (const [k, v] of block.declarations) target.set(k, v);
     }
   }
-  const darkFinal = new Map([...light, ...(dark.size ? dark : darkMedia)]);
-  return { light, dark: dark.size || darkMedia.size ? darkFinal : new Map() };
+  const declared = dark.size ? dark : darkMedia;
+  return { light, dark: declared.size ? new Map([...light, ...declared]) : new Map(), darkDeclared: new Set(declared.keys()) };
 }
 
 function resolveValue(name, vars, depth = 0) {
@@ -91,27 +95,37 @@ function resolveValue(name, vars, depth = 0) {
   return raw;
 }
 
-export function checkThemes(themes, { prefix = 'color-', map = {} } = {}) {
+/** True when neither the property nor anything it references is declared in the dark theme. */
+function isInherited(name, vars, declared, depth = 0) {
+  if (declared.has(name)) return false;
+  const ref = depth > 10 ? null : vars.get(name)?.match(/^var\(\s*(--[\w-]+)/);
+  return ref ? isInherited(ref[1], vars, declared, depth + 1) : true;
+}
+
+export function checkThemes({ light, dark, darkDeclared }, { prefix = 'color-', map = {} } = {}) {
   const nameOf = (role) => map[role] ?? `--${prefix}${role}`;
   const report = {};
-  for (const [theme, vars] of Object.entries(themes)) {
+  for (const [theme, vars] of Object.entries({ light, dark })) {
     if (!vars.size) continue;
     const colors = {};
     const missing = [];
     const unparsable = [];
+    const inherited = [];
     for (const role of ROLES) {
       const value = resolveValue(nameOf(role), vars);
       if (value === undefined) missing.push(role);
       else if (!parseColor(value)) unparsable.push(`${role} (${value})`);
       else colors[role] = value;
+      if (theme === 'dark' && value !== undefined && isInherited(nameOf(role), vars, darkDeclared)) inherited.push(role);
     }
     const results = [];
-    for (const [fg, bg, min] of PAIRS) {
+    for (const pair of PAIRS) {
+      const [fg, bg, min] = pair;
       if (!colors[fg] || !colors[bg]) continue;
-      const ratio = contrast(colors[fg], colors[bg]);
-      results.push({ pair: `${fg} / ${bg}`, ratio: round2(ratio), min, pass: ratio >= min });
+      const ratio = pairRatio(pair, (role) => colors[role]);
+      results.push({ pair: pairName(pair), ratio: round2(ratio), min, pass: ratio >= min });
     }
-    report[theme] = { results, missing, unparsable };
+    report[theme] = { results, missing, unparsable, inherited };
   }
   return report;
 }
@@ -154,6 +168,7 @@ function main() {
     process.exit(2);
   }
   const failures = themes.flatMap((t) => report[t].results.filter((r) => !r.pass).map((r) => `${t}: ${r.pair} ${r.ratio}`));
+  const checked = themes.reduce((n, t) => n + report[t].results.length, 0);
   const missing = themes.flatMap((t) => report[t].missing.map((m) => `${t}: ${m}`));
   if (json) {
     console.log(JSON.stringify(report, null, 2));
@@ -162,11 +177,18 @@ function main() {
       console.log(`\n## ${t}\n\n| Pair | Minimum | Ratio | Result |\n|---|---|---|---|`);
       for (const r of report[t].results) console.log(`| ${r.pair} | ${r.min} | ${r.ratio.toFixed(2)} | ${r.pass ? 'pass' : 'FAIL'} |`);
       if (report[t].missing.length) console.log(`\nMissing roles: ${report[t].missing.join(', ')}`);
+      if (report[t].inherited.length) console.log(`Inherited from the light theme: ${report[t].inherited.join(', ')}`);
       if (report[t].unparsable.length) console.log(`Not checked (not a plain color): ${report[t].unparsable.join(', ')}`);
     }
-    console.log(failures.length ? `\nResult: ${failures.length} pair(s) below the minimum.` : '\nResult: all checked pairs pass.');
+    if (!report.dark) console.log('\nNo dark theme found: only the light theme was checked.');
+    const count = themes.map((t) => `${report[t].results.length} of ${PAIRS.length} pairs in ${t}`).join(', ');
+    if (checked) console.log(`\nResult: ${failures.length ? `${failures.length} pair(s) below the minimum` : 'all checked pairs pass'} (checked ${count}).`);
   }
-  if (failures.length || (strict && missing.length)) process.exit(1);
+  if (!checked) {
+    console.error('No contrast pair could be checked: the roles were not found or are not plain colors. Use --map or --prefix, or check them by hand.');
+    process.exit(2);
+  }
+  if (failures.length || (strict && (missing.length || !report.dark || report.dark.inherited.length))) process.exit(1);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+if (isMain(import.meta.url)) main();

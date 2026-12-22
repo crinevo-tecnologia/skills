@@ -42,16 +42,17 @@ Inject the content of `scripts/layout-probe.js` (console, the automation tool's 
 | `crinevoProbe.run({ root: 'main' })` | `{ meta, summary, findings[] }` with rule ID, severity, message, selector | many |
 | `crinevoProbe.cls()` | cumulative layout shift since load (buffered) and the last shifts | RSP-01, STA-01 |
 | `crinevoProbe.watchMutations(3000, 'main')` | Promise with the number of DOM mutations in the window | STA-08 |
-| `crinevoProbe.watchExit('[role="dialog"]')` | Promise: whether the overlay animated before leaving the DOM | OVL-05 |
+| `crinevoProbe.watchExit('[role="dialog"]')` | Promise: whether the overlay, its panel or its scrim animated before leaving the DOM (hover effects inside do not count) | OVL-05 |
 | `crinevoProbe.animations()` | running animations with duration and easing | MOT-01, MOT-05 |
 | `crinevoProbe.box(sel)` / `crinevoProbe.gap(a, b)` | rect, paddings, font / distance and alignment | spacing rules |
 
-`run()` checks: horizontal overflow, `lang`, main landmark, skip link, CLS, targets under 44px (24px for
-inline text links), interactive elements without a name, `title` used as a hint, text under 12px, text contrast
-against the effective background (skips images and gradients), invisible elements reserving space, table
-caption/scope/layout, header 44px and rows 60px, actions column last and 96px wide, animation durations outside
-the scale, reduced-motion violations, page title size and weight. Treat `info` findings as prompts to look, not
-as failures.
+`run()` checks: horizontal overflow of the page, of `main` and of other scroll areas (declared dense tables and named
+focusable regions are skipped), `lang`, main landmark, skip link, CLS, targets under 44px (24px for inline text
+links), interactive elements without a name, `title` used as a hint, text under 12px, text contrast against the
+effective background, opacity of the element and its ancestors included (skips images, gradients and fading elements),
+invisible elements reserving space, table caption/scope/layout, header 44px and rows of at least 60px, actions column
+last and 96px wide, animation durations outside the scale, reduced-motion violations, page title size and weight. A
+table restyled as a list is skipped. Treat `info` findings as prompts to look, not as failures.
 
 ## Measurement matrix
 
@@ -76,14 +77,15 @@ form fields; compare with the recipe tables. Report differences over 1px.
 **Revalidation.** Start `watchMutations(5000)`, then trigger a background refresh (switch focus away and back,
 or wait for the polling interval) without changing data. Expected 0 mutations.
 
-**Overlays.** For each sheet, dialog and menu: open with click and keyboard, close with the close button, ESC,
-outside click and the back action. Call `watchExit()` before closing; expect `exitAnimated: true`. Check that
-focus returns to the trigger and that the page behind does not scroll or shift.
+**Overlays.** For each sheet, dialog and menu: open with click and keyboard, close with the close button, ESC, outside
+click and the back action. Call `watchExit()` before closing; expect `exitAnimated: true`; `removed: false` is normal
+for overlays that are hidden instead of removed. Check that focus returns to the trigger and that the page behind does
+not scroll or shift.
 
 **Tabs and disclosure.** Switch tabs and expand sections: the indicator moves in 200ms and the content height
 changes in 250ms without jumps; with reduced motion nothing animates.
 
-**Durations.** `animations()` while an animation runs; compare with 150/200/250/700/680ms (landing 650/800).
+**Durations.** `animations()` while an animation runs; compare with 150/200/250/700/680ms (landing 650/800/900).
 
 **Responsiveness.** At every width: no horizontal scroll, no empty columns larger than 25% of the usable width,
 toolbar labels collapse below 768px with names kept, tables switch to lists by container width.

@@ -21,3 +21,15 @@ test('scan of a folder without design signals lets the skill apply in full', () 
   const report = scanProject(fileURLToPath(new URL('./fixtures/empty-project', import.meta.url)));
   assert.match(report.precedence, /applies in full/);
 });
+
+test('raw colors in plain CSS are counted; variables, ids and url() references are not', () => {
+  const report = scanProject(fileURLToPath(new URL('./fixtures/own-variables-project', import.meta.url)));
+  assert.deepEqual(report.rawColors.top, [{ path: 'app.css', literals: 3, paletteClasses: 0 }]);
+});
+
+test('a project with its own color variables and no instructions is not treated as a blank page', () => {
+  const report = scanProject(fileURLToPath(new URL('./fixtures/own-variables-project', import.meta.url)));
+  assert.equal(report.tokenFiles[0].path, 'app.css');
+  assert.doesNotMatch(report.precedence, /applies in full\.$/);
+  assert.match(report.precedence, /ask the user/);
+});

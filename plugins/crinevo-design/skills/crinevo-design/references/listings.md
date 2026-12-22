@@ -46,7 +46,7 @@ actions, responsive list, loading and pagination. Read it before you build or au
 | First row | grid `minmax(0,1fr) 208px auto`, gap 8: search · quick filter select (208) · "Filters (N)"; below 640: search on its own row |
 | Controls | 48px high: search field, select, "Filters (N)" (secondary tone, Filter icon, min-height 48) |
 | Chips row | margin-top 12, padding-top 12, border-top 1px subtle; flex-wrap, gap 8 |
-| Chip | `<button>`, min-height 44, padding 0 12, radius 8, 1px subtle, bg `--color-surface`, 14px, "Status: Active" + X 16, gap 8 |
+| Chip | `<button>`, min-height 44, padding 0 12, radius 8, 1px `--color-border`, bg `--color-surface`, 14px, "Status: Active" + X 16, gap 8 |
 | Clear filters | action link with X at the end of the chips row (`margin-left: auto`) [BTN-04] |
 
 - Use `overflow: clip`, not `hidden`: `clip` does not create a scroll container, so the sticky selection bar keeps
@@ -82,7 +82,7 @@ actions, responsive list, loading and pagination. Read it before you build or au
 | Body row | 60 (`--table-row`), 1px `--color-border-subtle` dividers |
 | Cell | padding 8/12, `vertical-align: middle`, 14/20 `--color-text` |
 | Layout | `table-layout: fixed`; widths on the header cells (the fixed algorithm reads the first row) |
-| Main cell | `<th scope="row">`: name 14/20 600 + meta 12/16 secondary, stack min-height 44, gap 2 |
+| Main cell | `<th scope="row">`: one link or button around name 14/20 600 + meta 12/16 secondary, gap 2, min-height 44, so the target covers the stack [BTN-02] |
 
 - Header 44, rows 60, cells padded 12 horizontally and centered vertically, 1px subtle dividers [LST-02].
 - `table-layout: fixed`, an elastic main column and widths by content type for the rest [LST-04].
@@ -177,7 +177,7 @@ function onRowClick(event, open) {
 |---|---|
 | List | `<ul>`, items divided by 1px `--color-border-subtle` |
 | Item | padding 16; same click rules and hover as rows |
-| Head row | flex, gap 12, centered: [checkbox in 44 label] · title (14/20 600, link or button, wraps) · badge · 44px menu |
+| Head row | flex, gap 12, centered: [checkbox in 44 label] · title (14/20 600, link or button, min-height 44, wraps) · badge · 44px menu |
 | Fields | `<dl>` 12px below the head; 1 column, 2 columns from 480px of container; gap 12/16 |
 | Label / value | `dt` 12/16 `--color-text-secondary`, `dd` 14/20 `--color-text`, `overflow-wrap: anywhere` |
 
@@ -193,7 +193,8 @@ function onRowClick(event, open) {
 
 ## Loading, empty and error
 
-- First load: the frame with the toolbar, the real header row and skeleton rows of 60px, as many as the page size:
+- First load: the frame with the toolbar, the real header row and skeleton rows of 60px, as many as the last known
+  count for this view or, without one, as fit the visible area (never more than the page size):
   main bar 14px high at 60% width plus meta bar 12px at 40%, badge pill 64×20, empty actions cell; bars radius 6,
   `--color-skeleton`, `aria-hidden="true"`; `aria-busy="true"` on the frame and a `.sr-only` status "Loading
   projects…" [STA-01] (states-feedback.md).
@@ -212,7 +213,7 @@ function onRowClick(event, open) {
 | Footer | inside the frame, border-top 1px subtle, padding 12 (inline 12 / 16 like the toolbar), 14px `--color-text-secondary` |
 | Page size | `<label>` "Items per page" / "Itens por página" / "Elementos por página" + native select 88×44, 16px text |
 | Navigation | `<nav aria-label="Pagination">`: First, Previous, page input, "of N", Next, Last; gap 4 |
-| Buttons | 44×44, radius 8, 1px subtle, icon 16 secondary (ChevronFirst, ChevronLeft, ChevronRight, ChevronLast); hover bg surface; disabled 50% |
+| Buttons | 44×44, radius 8, 1px `--color-border`, icon 16 secondary (ChevronFirst, ChevronLeft, ChevronRight, ChevronLast); hover bg surface; disabled 50% |
 | Page input | 56×44, centered, 16px, 1px `--color-border`, radius 8, `inputmode="numeric"`; "of 3" 8px after it |
 | Total | "1–20 of 52 items" / "1–20 de 52 registros" / "1–20 de 52 registros"; `role="status"`, `aria-live="polite"`, `Intl` numbers, `tabular-nums` |
 
@@ -261,6 +262,11 @@ function onRowClick(event, open) {
 .c-listing__table tbody tr + tr { border-top: 1px solid var(--color-border-subtle); }
 .c-listing__table tbody :is(th, td) { padding: 8px 12px; vertical-align: middle; text-align: left; font-weight: 400; }
 .c-listing__table [data-align="center"] { text-align: center; }
+.c-listing__main { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%;
+  min-height: var(--target-min); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  text-decoration: none; cursor: pointer; }  /* the link or button around name and meta */
+.c-listing__name { font-weight: 600; overflow-wrap: anywhere; }
+.c-listing__meta { font-size: 0.75rem; line-height: 1rem; color: var(--color-text-secondary); }
 .c-listing__table .c-listing__select { width: 60px; padding-inline: 8px; }
 .c-listing__table .c-listing__actions { width: 96px; padding-inline: 16px; text-align: center; border-left: 1px solid var(--color-border-subtle); }
 .c-listing__table tr[data-clickable] { cursor: pointer; }
@@ -294,19 +300,20 @@ function onRowClick(event, open) {
 frame:     @container/listing isolate min-w-0 overflow-clip rounded-surface border border-border-subtle bg-background
 toolbar:   relative border-b border-border-subtle p-3 @min-[640px]/listing:p-4
 row 1:     grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[640px]/listing:grid-cols-[minmax(0,1fr)_13rem_auto]
-chip:      inline-flex min-h-11 items-center gap-2 rounded-control border border-border-subtle bg-surface px-3 text-sm
+chip:      inline-flex min-h-11 items-center gap-2 rounded-control border border-border bg-surface px-3 text-sm
 progress:  pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent opacity-0 transition-opacity data-[on]:opacity-70
 table:     hidden w-full table-fixed border-collapse text-sm @min-[636px]/listing:table
 thead:     bg-surface text-text-secondary   th: h-11 px-3 font-medium align-middle border-b border-border-subtle
 tbody:     divide-y divide-border-subtle    tr: h-15 hover:bg-surface/50 focus-within:bg-surface/50
 td:        px-3 py-2 align-middle           actions: w-24 border-l border-border-subtle px-4 text-center
+main cell: flex min-h-11 w-full flex-col justify-center gap-0.5 text-left   name: font-semibold   meta: text-xs text-text-secondary
 low prio:  @max-[796px]/listing:hidden      list: @min-[636px]/listing:hidden divide-y divide-border-subtle
 pagination: grid items-center gap-3 border-t border-border-subtle p-3 text-sm text-text-secondary
             @min-[640px]/listing:grid-cols-2 @min-[640px]/listing:px-4
             @min-[800px]/listing:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
 pager nav: flex items-center justify-center gap-1 @min-[640px]/listing:order-3 @min-[640px]/listing:col-span-2
            @min-[800px]/listing:order-none @min-[800px]/listing:col-span-1
-page btn:  grid size-11 place-items-center rounded-control border border-border-subtle text-text-secondary
+page btn:  grid size-11 place-items-center rounded-control border border-border text-text-secondary
            hover:bg-surface aria-disabled:opacity-50
 ```
 

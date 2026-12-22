@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Invoices</title>
+<link rel="stylesheet" href="css/app.css"></head>
+<body>
+<div class="topbar"><b>Acme</b> <a href="#invoices" data-i18n="nav.invoices">Invoices</a> <a href="#clients" data-i18n="nav.clients">Clients</a>
+ <button id="theme" data-testid="theme" title="Theme">◐</button></div>
+<main>
+ <h1 data-i18n="invoices.title">Invoices</h1>
+ <button class="btn" id="new" data-testid="new-invoice" data-i18n="invoices.new">New invoice</button>
+ <input id="q" data-testid="search" placeholder="Search" aria-label="Search invoices">
+ <table class="tbl" aria-label="Invoices"><thead><tr><th data-i18n="cols.actions">Actions</th><th data-i18n="cols.client">Client</th><th data-i18n="cols.due">Due</th><th data-i18n="cols.status">Status</th></tr></thead><tbody id="rows"></tbody></table>
+ <p id="empty" hidden data-i18n="invoices.empty">Nothing here</p>
+</main>
+<div id="modal" class="modal" hidden><form id="form"><h3 data-i18n="invoices.new">New invoice</h3>
+ <input name="client" data-testid="client" placeholder="Client"><input name="due" type="date" data-testid="due">
+ <button type="submit" class="btn" data-testid="save" data-i18n="common.save">OK</button> <a href="#" id="cancel" data-i18n="common.close">Close</a></form></div>
+<script type="module" src="js/app.js"></script>
+</body></html>

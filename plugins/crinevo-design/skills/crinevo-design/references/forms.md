@@ -117,7 +117,8 @@ fields side by side stay aligned at the top when one of them shows a message).
 - Show the clear button only when the field has a value; it clears, applies (search) and returns focus to the field;
   name it after the field ("Clear search" / "Limpar busca" / "Limpiar búsqueda") [FRM-12].
 - Password toggle: visible text "Show" / "Hide" (pt-BR "Mostrar" / "Ocultar", es "Mostrar" / "Ocultar"),
-  `aria-pressed` and `aria-controls`; its accessible name contains the visible word ("Show password").
+  `aria-controls`; the label itself changes, so no `aria-pressed`. Its accessible name starts with the visible word
+  ("Show password").
 - Set `type`, `inputmode` and `autocomplete` so mobile keyboards and autofill match (`email`, `tel`, `url`,
   `inputmode="numeric"` for codes). Date inputs get `max="9999-12-31"` so the year stops at four digits.
 
@@ -218,7 +219,7 @@ Keyboard: arrows, Home/End, type-ahead, Enter or Space selects, Esc closes; focu
 | Main row | min-height 44, padding 8/16, gap 12; label (14px 500, `<label for>`) on the left, switch on the right |
 | Help (optional) | below the main row, border-top 1px subtle, padding 12/16, 12px secondary, line-height 1.625; linked with `aria-describedby` |
 | Target | 48×44 |
-| Track | 44×24, pill, 2px border; off: bg `--color-text-secondary` at 30%, border at 40%; on: bg and border `--color-accent` |
+| Track | 44×24, pill, 2px border; off: bg `--color-text-secondary` at 30%, border `--color-border`; on: bg and border `--color-accent` |
 | Thumb | 16px, 6px from the target's left edge, moves 20px; off `--color-text`, on `--color-on-accent` |
 | Motion | transform and colors 200ms `--ease-standard`; nothing with reduced motion [MOT-05] |
 | Focus, disabled | global 2px outline offset 2 on the target; disabled 50%, `cursor: not-allowed`, reason visible |
@@ -231,7 +232,7 @@ Keyboard: arrows, Home/End, type-ahead, Enter or Space selects, Esc closes; focu
 .c-switch { position: relative; flex-shrink: 0; width: 48px; height: 44px; padding: 0; border: 0;
   border-radius: 9999px; background: none; cursor: pointer; }
 .c-switch::before { content: ""; position: absolute; left: 2px; top: 10px; width: 44px; height: 24px;
-  border: 2px solid color-mix(in oklab, var(--color-text-secondary) 40%, transparent); border-radius: 9999px;
+  border: 2px solid var(--color-border); border-radius: 9999px;
   background: color-mix(in oklab, var(--color-text-secondary) 30%, transparent);
   transition: background-color var(--duration-state) var(--ease-standard), border-color var(--duration-state) var(--ease-standard); }
 .c-switch__thumb { position: absolute; left: 6px; top: 14px; width: 16px; height: 16px; border-radius: 9999px;
@@ -246,7 +247,7 @@ row:    overflow-hidden rounded-surface border border-border-subtle bg-surface/5
 main:   flex min-h-11 items-center justify-between gap-3 px-4 py-2
 help:   border-t border-border-subtle px-4 py-3 text-xs leading-relaxed text-text-secondary
 switch: relative h-11 w-12 shrink-0 rounded-full before:absolute before:top-2.5 before:left-0.5 before:h-6
-        before:w-11 before:rounded-full before:border-2 before:border-text-secondary/40 before:bg-text-secondary/30
+        before:w-11 before:rounded-full before:border-2 before:border-border before:bg-text-secondary/30
         aria-checked:before:border-accent aria-checked:before:bg-accent disabled:opacity-50
 thumb:  absolute top-3.5 left-1.5 size-4 rounded-full bg-text transition-transform duration-200 ease-standard
         group-aria-checked:translate-x-5 group-aria-checked:bg-on-accent   (add `group` to the switch)
@@ -283,8 +284,8 @@ thumb:  absolute top-3.5 left-1.5 size-4 rounded-full bg-text transition-transfo
 - Attach field errors returned by the server to their fields with the same wiring. Show any other API error at the
   end of the form body, above the footer, as an inline danger alert (`role="alert"`) that says what happened and what
   to do, scrolled into view; the typed values stay [FRM-15]. "Try again" only for transient failures [STA-06].
-- Disable Save while the form is pristine, invalid (a required value missing or a shown error unresolved) or saving
-  [FRM-07]; the reason must be visible on screen (asterisks, errors) [BTN-05].
+- Disable Save only while the form is pristine or saving [FRM-07]. With a value missing or invalid it stays enabled:
+  submitting is what shows the errors and takes the user to them [FRM-06].
 - While saving: spinner and "Saving…" in the button [BTN-07], fields locked with `<fieldset disabled>`; on failure,
   unlock them and keep the values.
 - Treat the form as changed only while its values differ from the last saved ones; editing a field back to its

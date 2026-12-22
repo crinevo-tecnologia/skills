@@ -37,9 +37,8 @@ scroll lock, height animation) live in implementation-css.md.
   its rules (focus outline, link color, body) beat every utility, because unlayered CSS wins over layers.
 - Colors stay in `@theme`, not `@theme inline`: utilities must output `var(--color-…)` so the `.dark` block can
   switch them. Fonts are in `@theme inline` so `font-sans` resolves `--font-inter` where it is used.
-- Tailwind emits only the theme variables it sees in use. If a light-theme token is read only from JavaScript,
-  inline styles or CSS Tailwind does not process, change the generated `@theme {` to `@theme static {` (again
-  after each regeneration).
+- The colors are in `@theme static`, so every variable is emitted even when no utility uses it (JavaScript, inline
+  styles and the dark theme rely on them).
 
 ## 2. What `--color-*: initial` changes
 
@@ -58,7 +57,7 @@ scroll lock, height animation) live in implementation-css.md.
 | `text-red-700`, `text-amber-700`, `text-green-700` | `text-danger`, `text-warning`, `text-success` |
 | `bg-blue-600 hover:bg-blue-700` | `bg-action hover:bg-action-hover` |
 
-- Opacity modifiers work on tokens (`bg-accent/10`); use them for the 10–15 % badge tints [TOK-05] and the 25 %
+- Opacity modifiers work on tokens (`bg-accent/10`); use them for the 10 % badge tints [TOK-05] and the 25 %
   focus ring of fields [FRM-03], not to invent new colors.
 - Other namespaces keep their defaults (spacing, text sizes, `rounded-lg`, `shadow-*`). Prefer token names
   (`rounded-control`, not `rounded-lg`) so a radius change propagates [RAD-01]. Default `shadow-sm|lg|xl` equal
@@ -74,7 +73,7 @@ scroll lock, height animation) live in implementation-css.md.
   fallback, `dark:` utilities do not.
 - Put `dark` only on `<html>`: the derived tokens (`--color-tint`, `--color-panel`, `--color-accent-soft`,
   `--color-selection`) are computed on the root and do not follow a nested `.dark`.
-- The generated file declares `color-scheme: dark` only; the head script sets `color-scheme` in both modes.
+- The generated file declares `color-scheme` for both themes; the head script also sets it on `<html>`.
 - Next.js: `suppressHydrationWarning` on `<html>`, the script in `<head>`, and one `theme-color` per scheme with
   `export const viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#fefeff' },
   { media: '(prefers-color-scheme: dark)', color: '#151618' }] }` (values from `palette.json`).
@@ -165,22 +164,23 @@ Container queries for listings and forms [LST-10] [FRM-08]:
 ## 7. Enter and exit animations
 
 No dependency: declare the animations next to the theme import; keyframes stay outside `@theme` so they are
-always emitted (same keyframes as implementation-css.md).
+always emitted (same keyframes as overlays.md).
 
 ```css
 @theme {
-  --animate-fade-in: c-fade-in 150ms var(--ease-standard);
-  --animate-fade-out: c-fade-out 150ms var(--ease-standard) forwards;
-  --animate-zoom-in: c-zoom-in 150ms var(--ease-standard);
-  --animate-zoom-out: c-zoom-out 150ms var(--ease-standard) forwards;
-  --animate-sheet-in: c-slide-in 250ms var(--ease-standard);
-  --animate-sheet-out: c-slide-out 250ms var(--ease-standard) forwards;
+  --animate-fade-in: c-fade-in 150ms var(--ease-out);
+  --animate-fade-out: c-fade-out 150ms var(--ease-out) forwards;
+  --animate-zoom-in: c-pop-in 150ms var(--ease-out);
+  --animate-zoom-out: c-pop-out 150ms var(--ease-out) forwards;
+  --animate-sheet-in: c-sheet-in 250ms var(--ease-standard);
+  --animate-sheet-out: c-sheet-out 250ms var(--ease-standard) forwards;
   --animate-sheet-overlay-in: c-fade-in 250ms var(--ease-standard);
   --animate-sheet-overlay-out: c-fade-out 250ms var(--ease-standard) forwards;
 }
 @keyframes c-fade-in { from { opacity: 0; } }        @keyframes c-fade-out { to { opacity: 0; } }
-@keyframes c-zoom-in { from { opacity: 0; scale: 0.95; } } @keyframes c-zoom-out { to { opacity: 0; scale: 0.95; } }
-@keyframes c-slide-in { from { translate: 100% 0; } }  @keyframes c-slide-out { to { translate: 100% 0; } }
+@keyframes c-pop-in { from { opacity: 0; scale: 0.95; } }  @keyframes c-pop-out { to { opacity: 0; scale: 0.95; } }
+@keyframes c-sheet-in { from { transform: translateX(100%); opacity: 0; } }
+@keyframes c-sheet-out { to { transform: translateX(100%); opacity: 0; } }
 ```
 
 - Use them as `data-[state=open]:animate-zoom-in data-[state=closed]:animate-zoom-out` [OVL-04]. Headless
@@ -194,8 +194,8 @@ always emitted (same keyframes as implementation-css.md).
   (default `ease`), which `duration-*` and `ease-*` set; recent versions prefer `animation-duration-*` for the
   animation length (using `duration-*` for it is deprecated there). Example:
   `data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0
-  data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 duration-150 ease-standard`.
-- Native `<dialog>`: port the `.c-dialog` rules from implementation-css.md into `@layer components` (the
+  data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 duration-150 ease-out`.
+- Native `<dialog>`: port the `dialog.c-dialog` rules from implementation-css.md into `@layer components` (the
   backdrop fade needs `::backdrop` rules). The `open:`, `starting:`, `backdrop:` and `transition-discrete`
   utilities express the same with long class lists; the browser-support caveats are in implementation-css.md.
 
@@ -237,7 +237,7 @@ import { LoaderCircle, type LucideIcon } from 'lucide-react'
 
 export const buttonVariants = cva(
   'inline-flex shrink-0 items-center justify-center gap-2 rounded-control border font-medium transition-colors ' +
-    'duration-200 ease-standard disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50',
+    'duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
   {
     variants: {
       size: {
@@ -248,10 +248,10 @@ export const buttonVariants = cva(
         xl: 'min-h-14 px-6 text-base',
       },
       tone: {
-        action: 'border-transparent bg-action text-on-action enabled:hover:bg-action-hover',
-        secondary: 'border-border bg-surface text-text enabled:hover:bg-border-subtle',
-        danger: 'border-danger bg-status-surface text-danger enabled:hover:bg-surface',
-        success: 'border-success bg-status-surface text-success enabled:hover:bg-surface',
+        action: 'border-transparent bg-action text-on-action not-aria-disabled:enabled:hover:bg-action-hover',
+        secondary: 'border-border bg-surface text-text not-aria-disabled:enabled:hover:bg-border-subtle',
+        danger: 'border-danger bg-status-surface text-danger not-aria-disabled:enabled:hover:bg-surface',
+        success: 'border-success bg-status-surface text-success not-aria-disabled:enabled:hover:bg-surface',
       },
     },
     defaultVariants: { size: 'md', tone: 'action' },
@@ -277,7 +277,8 @@ export function Button({ icon: Icon, iconEnd, busy, size, tone, className, disab
 - Heights: xs, sm, md 44 px; lg 48; xl 56 [BTN-02]. One `tone="action"` per area [BTN-03]. The icon repeats
   the verb (Trash2 for delete, ArrowLeft for back) [BTN-06].
 - Busy: the spinner replaces the icon, the label becomes "Saving…" (passed as children), the button is disabled
-  [BTN-07]. Disabled: 50 % opacity plus a reason when not obvious [BTN-05]; `enabled:hover:` keeps it still.
+  [BTN-07]. Disabled: 50 % opacity plus a reason when not obvious [BTN-05]; `not-aria-disabled:enabled:hover:` keeps
+  it still.
 - `className` is appended, not merged. If consumers may override classes, merge with a class-merging helper
   configured with the custom theme names, or do not accept overrides.
 
@@ -334,7 +335,7 @@ export function Button({ icon: Icon, iconEnd, busy, size, tone, className, disab
 - Silent no-ops: default palette names after the reset, the v3 variable syntax `bg-[--x]`, a container variant
   on the element that carries `@container`.
 - The important modifier goes at the end in v4: `animate-none!`.
-- `base.css` outside the `base` layer overrides utilities; theme variables missing at runtime need `@theme static`.
+- `base.css` outside the `base` layer overrides utilities.
 - v4 `translate-*`, `scale-*` and `rotate-*` set the individual `translate`, `scale` and `rotate` properties.
   Keyframes that animate `translate` replace a `-translate-x-1/2` centering: center dialogs with
   `inset-0 m-auto h-fit` instead.

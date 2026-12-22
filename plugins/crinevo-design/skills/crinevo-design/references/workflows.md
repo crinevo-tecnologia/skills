@@ -37,6 +37,7 @@ Look for design instructions in: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github
 |---|---|
 | The user explicitly asks to apply this system ("use crinevo-design", "apply this design system") | This skill wins on visual and layout only. Technical and process rules of the project still apply (stack, libraries, folder structure, testing, commits, i18n). List every conflict before editing. |
 | No explicit request, and the project has design instructions or a consistent implemented design | The project wins. Apply only rules that do not conflict: accessibility, states, writing, motion with reduced motion. Suggest the rest. |
+| No explicit request, and only weak signals (`scan-project` finds the project's own color variables or many raw colors, but no instructions) | Ask once: follow the existing look or apply this skill in full. |
 | No explicit request and no design signals | This skill applies in full. |
 | The project already uses this system's roles (`scan-project` reports ≥15/20 roles) | Apply the rules directly. |
 
@@ -86,7 +87,8 @@ Only after the user approves, one layer at a time: **tokens → base components 
 
 1. **Plan.** List files per layer, risks and what will not change. Ask for approval of the first layer.
 2. **Tokens layer.** Map the project's variables to the roles (keep old names as aliases during the migration),
-   generate the palette, run `scripts/check-contrast.mjs`, add the base layer and theme script.
+   generate the palette, run `scripts/check-contrast.mjs --strict` (a project on `data-theme` keeps it and also sets
+   the class, see [color-system.md](color-system.md)), add the base layer and theme script.
 3. **Base components layer.** Bring buttons, inputs, badges, cards, tables, sheets, dialogs, menus, tooltips,
    toasts and states to the recipes. Keep public props and behavior compatible; deprecate instead of breaking.
 4. **Screens layer.** Recompose screens with the shell, page header, listing and overlay patterns.

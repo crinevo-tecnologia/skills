@@ -23,7 +23,7 @@ when building any interactive screen and when auditing; component files repeat o
 
 ## 1. Contrast
 
-- Text ≥ 4.5:1; text ≥ 24px, or ≥ 18.66px at 600+, ≥ 3:1 [TOK-03]. Control borders, icons that carry meaning and the
+- Text ≥ 4.5:1; text ≥ 24px, or ≥ 18.66px bold (700+), ≥ 3:1 [TOK-03]. Control borders, icons that carry meaning and the
   focus outline ≥ 3:1 against what is next to them [TOK-04]. Verify with `scripts/check-contrast.mjs` and in the
   browser; ratios of the default palette are in [color-system.md](color-system.md).
 - `text-muted` never on `status-surface` (4.39:1); `border-subtle` (1.57:1) never the only outline of a control.
@@ -44,15 +44,15 @@ when building any interactive screen and when auditing; component files repeat o
 ```css
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 a:focus-visible { outline-offset: 4px; }
-.c-input:focus-visible { outline: 2px solid transparent; border-color: var(--color-accent);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-accent) 25%, transparent); }
+/* Fields: .c-input:focus in forms.md */
 ```
 
 ## 3. Targets and pointer
 
 - Every target ≥ 44 × 44px [BTN-02]; links inside running text are the only exception, at ≥ 24px (WCAG 2.5.8).
-- Small visuals get the full target through padding or a pseudo-element: checkbox 16px in a 44px cell, sort icon 16px in
-  a 44px header button, chip remove icon in a ≥ 44px chip [LST-09]. Adjacent targets never overlap.
+- Small visuals get the full target through padding or a pseudo-element: checkbox 16px in a 44px cell, sort icon 16px
+  in a 44px header button, info hint icon 16px in a 44px button, chip remove icon in a ≥ 44px chip [LST-09]. Adjacent
+  targets never overlap.
 - Anything done by dragging (reordering, resizing, moving between groups) also works with single clicks or a menu
   ("Move up", "Move down", "Move to…") [A11Y-13].
 - Actions fire on pointer up (native `click`), so a press can be cancelled by moving away.
@@ -73,7 +73,7 @@ a:focus-visible { outline-offset: 4px; }
 ## 5. Structure and language
 
 - Skip link "Skip to content" is the first focusable element, visible on focus at 12px from the corner, above
-  everything (`--z-skip-link` 500), and targets `<main id="content" tabindex="-1">` [A11Y-03].
+  everything (`--z-skip-link` 500), and targets `<main id="main-content" tabindex="-1">` [A11Y-03].
 - Landmarks: one `header`, `nav` with `aria-label` ("Main"), exactly one `main`, `footer`, `aside` for side panels.
 - One `h1` per page (the page title); `h2` for sections and for dialog and sheet titles; no skipped levels.
 - `<html lang>` matches the interface language and changes with it; language names in a language selector carry their

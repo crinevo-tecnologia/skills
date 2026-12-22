@@ -31,23 +31,28 @@ Read it before writing the first `.c-*` recipe or when one of these patterns is 
 
 ## 2. Theme switching without a flash
 
-Preference `system` (default), `light` or `dark`, kept in a cookie for 1 year when the server renders HTML and
-in localStorage otherwise; the script reads both. Put it in `<head>` after the `theme-color` metas and before
-the stylesheet links, so it runs before the first paint without waiting for CSS [TOK-07].
+One head script for the theme and the sidebar mode, used by every variant of the skeleton. Preferences live in a
+cookie for 1 year (a server render can read it) and in localStorage (static sites); the script reads both. Put it in
+`<head>` after the `theme-color` metas and before the stylesheet links, so it runs before the first paint without
+waiting for CSS [TOK-07] [LAY-07].
 
 ```html
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fefeff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151618">
 <script>
 (function () {
-  var KEY = 'theme', COLORS = { light: '#fefeff', dark: '#151618' };
+  var COLORS = { light: '#fefeff', dark: '#151618' }; // --color-background of each theme
   var root = document.documentElement, os = matchMedia('(prefers-color-scheme: dark)');
-  function valid(v) { return v === 'light' || v === 'dark' ? v : 'system'; }
-  function read() {
-    var c = document.cookie.match(new RegExp('(?:^|; )' + KEY + '=([a-z]+)'));
-    try { return valid(c ? c[1] : localStorage.getItem(KEY)); } catch (e) { return 'system'; }
+  function read(key) {
+    var c = document.cookie.match(new RegExp('(?:^|; )' + key + '=([a-z]+)'));
+    try { return c ? c[1] : localStorage.getItem(key); } catch (e) { return null; }
   }
-  function apply(pref) {
+  function save(key, value) {
+    document.cookie = key + '=' + value + '; path=/; max-age=31536000; samesite=lax';
+    try { localStorage.setItem(key, value); } catch (e) {}
+  }
+  function valid(v) { return v === 'light' || v === 'dark' ? v : 'system'; }
+  function applyTheme(pref) {
     var mode = pref === 'system' ? (os.matches ? 'dark' : 'light') : pref;
     root.classList.remove('light', 'dark'); root.classList.add(mode);
     root.style.colorScheme = mode; root.dataset.themePreference = pref;
@@ -56,20 +61,20 @@ the stylesheet links, so it runs before the first paint without waiting for CSS 
       m.setAttribute('content', COLORS[pref === 'system' ? own : mode]);
     });
   }
-  apply(read());
-  os.addEventListener('change', function () { if (read() === 'system') apply('system'); });
-  window.setThemePreference = function (pref) {
-    pref = valid(pref);
-    document.cookie = KEY + '=' + pref + '; path=/; max-age=31536000; samesite=lax';
-    try { localStorage.setItem(KEY, pref); } catch (e) {}
-    apply(pref);
-  };
+  function refresh() { applyTheme(valid(read('theme'))); }
+  function applySidebar(mode) { root.dataset.sidebar = mode === 'compact' ? 'compact' : 'expanded'; }
+  refresh(); applySidebar(read('sidebar'));
+  document.addEventListener('DOMContentLoaded', refresh); // theme-color metas a framework adds after this script
+  os.addEventListener('change', refresh);
+  window.setThemePreference = function (pref) { save('theme', valid(pref)); refresh(); };
+  window.setSidebarMode = function (mode) { save('sidebar', mode); applySidebar(mode); };
 })();
 </script>
 ```
 
-- The theme selector calls `setThemePreference('light' | 'dark' | 'system')`, no reload. `system` follows OS
-  changes live; an explicit choice sets both `theme-color` metas to its own background.
+- The theme selector calls `setThemePreference('light' | 'dark' | 'system')` and the collapse button
+  `setSidebarMode('compact' | 'expanded')`, no reload. `system` follows OS changes live; an explicit choice sets both
+  `theme-color` metas to its own background.
 - Server rendering: render `class="light"` or `class="dark"` on `<html>` from the cookie for explicit choices,
   no class for `system`; without JavaScript `tokens.css` follows the OS. Frameworks that hydrate `<html>` must
   ignore what the script sets (React: `suppressHydrationWarning`); under a CSP, give the script a nonce or hash.
@@ -98,22 +103,16 @@ the stylesheet links, so it runs before the first paint without waiting for CSS 
   Overlay and disclosure state `data-state="open|closed"`; busy overlays `data-busy="true"`.
 - Semantic states stay native or ARIA, never copied into classes: `:disabled`, `[aria-disabled="true"]`,
   `[aria-invalid="true"]`, `[aria-expanded="true"]`, `[aria-busy="true"]`, `[aria-current="page"]`, `[aria-sort]`.
+- One owner per class: each recipe is written in full in its component reference (`actions.md`, `forms.md`,
+  `listings.md`, `overlays.md`…); this file only holds what they share. Do not redefine a class in a second place.
 - Values only from tokens: `var(--color-*)` [TOK-01], radii [RAD-01], layers [ZIX-01], motion [MOT-01]
-  [MOT-02]; spacing in px multiples of 4 [SPC-01]. Variants change component-local properties (`--button-bg`),
+  [MOT-02]; spacing in px multiples of 4 [SPC-01]. Variants change properties or component-local variables (`--tone`),
   never token names. One class plus attributes per selector; no IDs; no `!important` outside `base.css`.
-
-```css
-.c-button { /* layout, sizes and type: actions.md */
-  --button-bg: var(--color-action); --button-hover: var(--color-action-hover); --button-fg: var(--color-on-action);
-  border: 1px solid var(--button-border, transparent); background: var(--button-bg); color: var(--button-fg); }
-.c-button:hover:not(:disabled) { background: var(--button-hover); }
-.c-button[data-tone="danger"] { --button-bg: var(--color-status-surface); --button-hover: var(--color-surface);
-  --button-fg: var(--color-danger); --button-border: var(--color-danger); }
-```
 
 ## 5. Reduced motion
 
-- `base.css` cuts every CSS animation and transition to 1ms under `prefers-reduced-motion: reduce` [MOT-05].
+- `base.css` cuts every CSS animation and transition to 1ms under `prefers-reduced-motion: reduce`, including
+  `::backdrop` and `::details-content`, which `*` alone does not match [MOT-05].
   It is 1ms, not `none`, so `animationend`/`transitionend` still fire and exit logic keeps working. Loops
   (skeleton pulse) also get `animation: none`. `element.animate()`, `requestAnimationFrame` and smooth
   scrolling ignore CSS: check in JS.
@@ -131,52 +130,44 @@ export const motionMs = (ms) => (prefersReducedMotion() ? 0 : ms); // and scroll
 ## 6. Overlay enter and exit
 
 Sheets, dialogs, menus and popovers stay mounted until the exit animation ends, whatever closes them: Esc,
-overlay click, X, "Back" [OVL-04] [OVL-05]. The root carries `data-state`, `hidden` and `inert`.
+overlay click, X, "Back" [OVL-04] [OVL-05]. Scrim and panel are siblings that carry `data-state`, `hidden` and `inert`;
+their CSS and keyframes are in [overlays.md](overlays.md) §3, §4 and §7.
 
 ```html
-<div class="c-sheet" data-state="closed" hidden>
-  <div class="c-sheet__overlay" data-overlay></div>
-  <section class="c-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">…</section>
-</div>
+<div id="app">…</div>
+<div class="c-overlay" data-state="closed" hidden></div>
+<section class="c-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1" data-state="closed" hidden>…</section>
+<div class="c-overlay" data-kind="dialog" data-level="confirm" data-state="closed" hidden></div>
+<section class="c-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text"
+  tabindex="-1" data-level="confirm" data-state="closed" hidden>…</section>
 ```
 
-```css
-.c-sheet { position: fixed; inset: 0; z-index: var(--z-modal); }
-.c-sheet__overlay { position: absolute; inset: 0; background: var(--color-overlay); }
-.c-sheet__panel { position: absolute; inset-block: 0; right: 0; width: 100%; max-width: var(--sheet-md); outline: none; }
-.c-sheet[data-state="open"] .c-sheet__overlay { animation: c-fade-in var(--duration-layout) var(--ease-standard); }
-.c-sheet[data-state="closed"] .c-sheet__overlay { animation: c-fade-out var(--duration-layout) var(--ease-standard) forwards; }
-.c-sheet[data-state="open"] .c-sheet__panel { animation: c-slide-in var(--duration-layout) var(--ease-standard); }
-.c-sheet[data-state="closed"] .c-sheet__panel { animation: c-slide-out var(--duration-layout) var(--ease-standard) forwards; }
-@keyframes c-fade-in { from { opacity: 0; } }      @keyframes c-fade-out { to { opacity: 0; } }
-@keyframes c-slide-in { from { translate: 100% 0; } } @keyframes c-slide-out { to { translate: 100% 0; } }
-@keyframes c-zoom-in { from { opacity: 0; scale: 0.95; } } @keyframes c-zoom-out { to { opacity: 0; scale: 0.95; } }
-```
-
-- Dialog: same structure, `--duration-micro` (150 ms), `c-zoom-in`/`c-zoom-out` on a panel centered with
-  `inset: 0; margin: auto; height: fit-content; width: calc(100% - 32px); max-width: var(--dialog-md);
-  max-height: calc(100dvh - 32px); overflow-y: auto` (no transform to fight the keyframes).
-- `forwards` holds the last frame until the node is hidden. Overlay and panel rendered as siblings use
-  `--z-overlay`/`--z-modal`; a confirmation over a sheet uses `--z-confirm` and `--color-overlay-stacked` [OVL-11].
+- `forwards` in the closing animations holds the last frame until the nodes are hidden. A confirmation takes
+  `data-level="confirm"`, plus `data-stacked` on its scrim when another overlay is open below [OVL-11].
 
 **Native `<dialog>` alternative.** `showModal()` uses the top layer, makes the page inert and fires `cancel` on Esc.
 
+Same class, no `data-state`: these rules add to `.c-dialog` and undo the browser's own centering.
+
 ```css
-.c-dialog, .c-dialog::backdrop { transition-property: opacity, scale, overlay, display;
-  transition-duration: var(--duration-micro); transition-timing-function: var(--ease-standard);
+dialog.c-dialog, dialog.c-dialog::backdrop { transition-property: opacity, scale, overlay, display;
+  transition-duration: var(--duration-micro); transition-timing-function: var(--ease-out);
   transition-behavior: allow-discrete; }
-.c-dialog { opacity: 0; scale: 0.95; } .c-dialog::backdrop { opacity: 0; background: var(--color-overlay); }
-.c-dialog[open], .c-dialog[open]::backdrop { opacity: 1; scale: 1; }
-@starting-style { .c-dialog[open], .c-dialog[open]::backdrop { opacity: 0; } .c-dialog[open] { scale: 0.95; } }
+dialog.c-dialog { right: auto; bottom: auto; margin: 0; color: inherit; opacity: 0; scale: 0.95; }
+dialog.c-dialog::backdrop { opacity: 0; background: var(--color-overlay); }
+dialog.c-dialog[open], dialog.c-dialog[open]::backdrop { opacity: 1; scale: 1; }
+@starting-style { dialog.c-dialog[open], dialog.c-dialog[open]::backdrop { opacity: 0; } dialog.c-dialog[open] { scale: 0.95; } }
 ```
 
 - Backdrop click: `dialog.addEventListener('click', (e) => e.target === dialog && dialog.close())`, padding on
   an inner element. While busy, `preventDefault()` on `cancel` (Chromium may still close on a repeated Esc).
   Restore focus to the trigger on `close` explicitly.
-- Support (check current tables): `@starting-style` and `transition-behavior` ship in Chromium 117+, Safari
-  17.4–17.5+ and Firefox 129+. The `overlay` property, which keeps the dialog in the top layer while it leaves,
-  was Chromium-only when written: elsewhere the exit is cut or drawn under other layers, so treat it as an
-  enhancement. `::backdrop` reads custom properties only in recent engines (Chromium 122, Firefox 120, Safari
+- Support (check current tables): `@starting-style` and `transition-behavior` ship in Chromium 117+, Safari 17.4–17.5+
+  and Firefox 129+. The `overlay` property, which keeps the dialog in the top layer while it leaves, was Chromium-only
+  when written: elsewhere the exit is cut or drawn under other layers, so treat it as an enhancement and prefer the
+  controller of §7 when the exit must always play [OVL-05]. Tooltips and menus inside a modal `<dialog>` must be in
+  the top layer too (`popover="manual"`) or children of it. `::backdrop` reads custom properties only in recent
+  engines (Chromium 122, Firefox 120, Safari
   17.4). `display`/`overlay` only delay the switch; the motion stays opacity and scale [MOT-06].
 
 ## 7. Focus management and scroll lock
@@ -184,45 +175,53 @@ overlay click, X, "Back" [OVL-04] [OVL-05]. The root carries `data-state`, `hidd
 - Mount overlays as siblings of the app root (`<body>` > `#app` + overlays). While open, the layer below gets
   `inert` (`#app`, or the sheet under a confirmation): focus cannot leave and the rest is hidden from assistive
   technology [OVL-06]. Initial focus: `[data-autofocus]` (first field, or the title with `tabindex="-1"`).
-- Esc, overlay click, X and "Back" share one close that refuses while `data-busy="true"` and asks before
-  discarding unsaved changes [FRM-09]. Focus returns to the trigger as the exit starts, or to
+- Esc, overlay click, X and "Back" share one close that refuses while `data-busy="true"` and asks before discarding
+  unsaved changes [FRM-09]. Initial focus of a destructive confirmation: Cancel [OVL-17]. Focus returns to the trigger
+  as the exit starts, or to
   `<main tabindex="-1">` when the trigger is gone (deleted row).
 
 ```js
-// overlay.js: exit animation, focus, scroll lock [OVL-04] [OVL-05] [OVL-06]
+// overlay.js: exit animation, focus, scroll lock for [role=dialog] and [role=alertdialog] [OVL-04] [OVL-05] [OVL-06]
 let locks = 0;
 const scroller = () => document.querySelector('main') ?? document.documentElement;
 const lock = () => { if (locks++ === 0) scroller().dataset.scrollLocked = ''; };
 const unlock = () => { if (--locks === 0) delete scroller().dataset.scrollLocked; };
-export function overlay(root, below = document.getElementById('app')) {
-  const panel = root.querySelector('[role="dialog"]');
+
+// scrim: the .c-overlay sibling · below: what becomes inert (#app, or the sheet under a confirmation)
+// dismissible: false keeps a destructive confirmation open on outside click [OVL-17]
+// beforeClose: return false to keep it open, for example to ask about unsaved changes [FRM-09]
+export function overlay(panel, { scrim = null, below = document.getElementById('app'), dismissible = true, beforeClose = () => true } = {}) {
+  const parts = scrim ? [scrim, panel] : [panel];
   let trigger = null;
-  const requestClose = () => { if (root.dataset.busy !== 'true') close(); };
-  root.addEventListener('keydown', (e) => { if (e.key === 'Escape') requestClose(); });
-  root.querySelector('[data-overlay]')?.addEventListener('click', requestClose);
   function open(from = document.activeElement) {
-    trigger = from; if (root.hidden) lock();
-    root.hidden = false; root.inert = false; root.dataset.state = 'open'; below.inert = true;
+    trigger = from; if (panel.hidden) lock();
+    for (const el of parts) { el.hidden = false; el.inert = false; el.dataset.state = 'open'; }
+    below.inert = true;
     (panel.querySelector('[data-autofocus]') ?? panel).focus();
   }
   function close() {
-    if (root.dataset.state !== 'open') return;
-    root.dataset.state = 'closed'; root.inert = true; below.inert = false;
-    (trigger?.isConnected ? trigger : document.querySelector('main'))?.focus();
-    const done = () => { if (root.dataset.state === 'closed') { root.hidden = true; unlock(); } };
-    if (!panel.getAnimations().length) return done();
-    panel.addEventListener('animationend', function end(e) {
-      if (e.target === panel) { panel.removeEventListener('animationend', end); done(); }
+    if (panel.dataset.state !== 'open') return;
+    for (const el of parts) { el.dataset.state = 'closed'; el.inert = true; }
+    below.inert = false;
+    (trigger?.isConnected ? trigger : document.querySelector('main'))?.focus({ preventScroll: true }); // [MOT-08]
+    const exits = parts.flatMap((el) => el.getAnimations()).map((animation) => animation.finished);
+    Promise.allSettled(exits).then(() => {
+      if (panel.hidden || panel.dataset.state !== 'closed') return; // reopened during the exit
+      for (const el of parts) el.hidden = true;
+      unlock();
     });
   }
+  const requestClose = () => { if (panel.dataset.busy !== 'true' && beforeClose()) close(); };
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); requestClose(); } });
+  scrim?.addEventListener('click', () => { if (dismissible) requestClose(); });
   return { open, close: requestClose };
 }
 ```
 
 ```css
 /* The element that scrolls: <main> in the app shell [LAY-01], <html> on pages that scroll as a whole. */
-.c-scroller { overflow-y: auto; scrollbar-gutter: stable; }
-.c-scroller[data-scroll-locked] { overflow: hidden; }
+:is(html, main)[data-scroll-locked] { overflow: hidden; }
+main { scrollbar-gutter: stable; }
 ```
 
 - `scrollbar-gutter: stable` keeps the gutter under `overflow: hidden`, so nothing moves when the lock starts
@@ -232,20 +231,9 @@ export function overlay(root, below = document.getElementById('app')) {
 
 ## 8. Height animation
 
-**Disclosure: `grid-template-rows` 0fr ↔ 1fr**, 250 ms, chevron 180° in 200 ms [MOT-03].
-
-```css
-.c-disclosure__panel { display: grid; grid-template-rows: 0fr; opacity: 0;
-  transition: grid-template-rows var(--duration-layout) var(--ease-standard),
-    opacity var(--duration-layout) var(--ease-standard); }
-.c-disclosure[data-state="open"] .c-disclosure__panel { grid-template-rows: 1fr; opacity: 1; }
-.c-disclosure__content { min-height: 0; overflow: hidden; } /* the only grid row; padding goes inside it */
-.c-disclosure__chevron { transition: rotate var(--duration-state) var(--ease-standard); }
-.c-disclosure[data-state="open"] .c-disclosure__chevron { rotate: 180deg; }
-```
-
-- Toggle `data-state`, the trigger's `aria-expanded` and the panel's `inert` together; focus stays on the
-  trigger. `grid-template-rows` interpolates in Chromium, Firefox and Safari releases since 2022.
+**Disclosure:** `grid-template-rows` 0fr ↔ 1fr, recipe in [motion.md](motion.md) §5 [MOT-03]. Toggle the panel's
+`data-state` and `inert` and the trigger's `aria-expanded` together; focus stays on the trigger.
+`grid-template-rows` interpolates in Chromium, Firefox and Safari releases since 2022.
 
 **Content swap: height through the Web Animations API** (tabs, filters, pages) [MOT-04]. The wrapper animates
 from the old height to the new one; the first measurement, width changes and reduced motion switch instantly.
@@ -256,7 +244,7 @@ from the old height to the new one; the first measurement, width changes and red
 export function heightTransition(box, content) {
   const css = getComputedStyle(document.documentElement);
   const duration = parseFloat(css.getPropertyValue('--duration-layout')) || 250;
-  const easing = css.getPropertyValue('--ease-standard').trim() || 'cubic-bezier(0.4, 0, 0.2, 1)';
+  const easing = css.getPropertyValue('--ease-emphasized').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   let height = -1, width = -1, current = null;
   const observer = new ResizeObserver(() => {
@@ -278,35 +266,17 @@ export function heightTransition(box, content) {
 
 Listings and forms follow their own width, which the sidebar and side panels change [LST-10] [FRM-08].
 
-```css
-.c-listing { container: listing / inline-size; }
-.c-listing__table, .c-listing [data-priority="low"] { display: none; }
-@container listing (min-width: 768px) { .c-listing__list { display: none; } .c-listing__table { display: table; } }
-@container listing (min-width: 1100px) { .c-listing [data-priority="low"] { display: table-cell; } }
-.c-form { container: form / inline-size; }
-.c-form__grid { display: grid; gap: 16px; }
-@container form (min-width: 640px) {
-  .c-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .c-form__grid > [data-span="2"] { grid-column: 1 / -1; }
-}
-```
-
-- Listing thresholds are examples: use the widths where the columns stop fitting (listings.md); forms switch at
-  640 px of container [FRM-08]. A container cannot query itself: rules target its descendants. When the narrow
+- Recipes: `.c-listing` in listings.md (table or list, column priorities), `.c-form` in forms.md (two columns from
+  640 px of container). A container cannot query itself: rules target its descendants. When the narrow
   layout needs other markup (list inside the frame), render both; the query shows one.
 - `container-type: inline-size` stops the element from sizing to its content: use it on block-level, full-width
   wrappers, never on inline-block, floated or `max-content` elements (they collapse to 0 width).
 
-Width decisions live only in CSS; JavaScript never picks a layout on the first render [RSP-01] [LAY-02].
-
-```css
-.c-shell__sidebar { display: none; }
-@media (min-width: 1280px) { .c-shell__sidebar { display: flex; } .c-shell__menu-button { display: none; } }
-:root[data-sidebar="compact"] .c-shell__sidebar { width: var(--shell-sidebar-compact); }
-```
+Width decisions live only in CSS; JavaScript never picks a layout on the first render [RSP-01] [LAY-02]; see the
+shell in [layout-shell.md](layout-shell.md).
 
 - Persisted layout preferences (compact sidebar) apply before the first paint, from the head script
-  (`root.dataset.sidebar = localStorage.getItem('sidebar') || 'expanded'`) or a server-read cookie. No markup
+  (§2) or a server-read cookie. No markup
   chosen by `innerWidth`, `matchMedia` or an "is mobile" state on the first render; `matchMedia` only in handlers.
 - Reserve space for everything that loads: skeletons at final size [STA-01], `width`/`height` or `aspect-ratio`
   on media, fixed widths for counters and refresh indicators [STA-03]. Verify CLS = 0 at 375, 768, 1280 px.

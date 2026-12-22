@@ -121,6 +121,24 @@
         "pass": true
       },
       {
+        "pair": "accent / its 10% tint on surface",
+        "ratio": 5.27,
+        "min": 4.5,
+        "pass": true
+      },
+      {
+        "pair": "accent / its 15% tint on background",
+        "ratio": 5.58,
+        "min": 4.5,
+        "pass": true
+      },
+      {
+        "pair": "accent / its 20% tint on background",
+        "ratio": 5.15,
+        "min": 4.5,
+        "pass": true
+      },
+      {
         "pair": "on-action / action",
         "ratio": 7.03,
         "min": 4.5,
@@ -257,6 +275,24 @@
       {
         "pair": "accent / surface",
         "ratio": 8.59,
+        "min": 4.5,
+        "pass": true
+      },
+      {
+        "pair": "accent / its 10% tint on surface",
+        "ratio": 6.97,
+        "min": 4.5,
+        "pass": true
+      },
+      {
+        "pair": "accent / its 15% tint on background",
+        "ratio": 7.19,
+        "min": 4.5,
+        "pass": true
+      },
+      {
+        "pair": "accent / its 20% tint on background",
+        "ratio": 6.36,
         "min": 4.5,
         "pass": true
       },

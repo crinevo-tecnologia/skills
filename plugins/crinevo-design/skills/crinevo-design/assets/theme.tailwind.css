@@ -67,9 +67,9 @@
   --z-drawer: 200;
   --z-overlay: 250;
   --z-modal: 251;
+  --z-confirm: 255;
   --z-popover: 260;
   --z-tooltip: 270;
-  --z-confirm: 280;
   --z-toast: 290;
   --z-hint: 300;
   --z-skip-link: 500;

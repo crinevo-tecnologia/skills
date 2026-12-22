@@ -13,7 +13,7 @@ license: Apache-2.0
 compatibility: Works in any agent that reads Agent Skills. Scripts need Node.js 18+. Browser validation is optional.
 metadata:
   author: Crinevo Tecnologia
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Crinevo Design
@@ -45,6 +45,7 @@ Follow [references/workflows.md](references/workflows.md). In short:
    - No explicit request and the project has design instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`,
      `.github/copilot-instructions.md`, `.cursor/rules/`, `DESIGN.md`…) or a consistent implemented design →
      the project wins; apply only non-conflicting rules (accessibility, states, writing, motion) and suggest the rest.
+   - Only weak signals (the project's own color variables, no instructions) → ask once which one to follow.
    - No design signals → apply in full.
 4. **Brand color.** When colors are created or changed, ask once for the brand color (hex). No answer → default
    palette in `assets/`. Logo without hex → sample it only after the user confirms the color.
@@ -135,7 +136,7 @@ All scripts are read-only unless an output folder is given, need Node.js 18+ and
 |---|---|
 | [scripts/scan-project.mjs](scripts/scan-project.mjs) `<dir> [--json]` | Stack, design instructions, tokens, UI folder, raw colors, fonts, languages, precedence hint |
 | [scripts/generate-palette.mjs](scripts/generate-palette.mjs) `[--brand <hex>] [--out <dir>]` | Light and dark roles from a brand color; writes `tokens.css`, `theme.tailwind.css`, `palette.json`, `contrast-report.md`; exits 1 if any pair fails |
-| [scripts/check-contrast.mjs](scripts/check-contrast.mjs) `<file.css> [--map roles.json]` | Checks every contrast pair of an existing theme |
+| [scripts/check-contrast.mjs](scripts/check-contrast.mjs) `<file.css> [--map roles.json]` | Checks every contrast pair of an existing theme; exits 2 when it could check none |
 | [scripts/layout-probe.js](scripts/layout-probe.js) | Injected into a browser: overflow, targets, text size, contrast, CLS, tables, motion, mutations, overlay exits |
 
 ## Assets

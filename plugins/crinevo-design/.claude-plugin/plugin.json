@@ -1,6 +1,6 @@
 {
   "name": "crinevo-design",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Opinionated, measurable design system for web interfaces: create screens and project skeletons, audit UIs against verifiable rules (px, ms, contrast ratios) and restyle them in layers after approval.",
   "author": {
     "name": "Crinevo Tecnologia",

@@ -75,16 +75,16 @@ Driven by the component's container, not by the viewport:
 ## Container queries or media queries
 
 - **Media queries** only for the shell and page-level layout: navigation mode, content padding, header search, help
-  panel docking, page header stacking, landing section grids [RSP-06].
+  panel docking, page header stacking, toolbar labels, dialog footer stacking, landing section grids [RSP-06].
 - **Container queries** for every component that can live in areas of different widths: listing frames, forms, cards,
   KPI rows, sheet and dialog bodies, the footer text, landing mockups. A form inside a 640px sheet on a 1536px screen
   must lay out like a phone.
 - Name containers when they nest (`container-name: listing`), so an inner query never reads the wrong ancestor.
 
 ```css
-.c-listing { container: listing / inline-size; }
-.c-form__grid { display: grid; gap: 16px; }
-@container (min-width: 640px) { .c-form__grid { grid-template-columns: 1fr 1fr; } }
+.panel { container: panel / inline-size; }
+.panel__grid { display: grid; gap: 16px; }
+@container panel (min-width: 640px) { .panel__grid { grid-template-columns: 1fr 1fr; } }
 ```
 
 ```html
@@ -144,7 +144,7 @@ Driven by the component's container, not by the viewport:
 - `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` [RSP-08].
 - Pad edge-touching fixed elements with `env(safe-area-inset-*)`: footer `padding-bottom: calc(12px +
   env(safe-area-inset-bottom))`; drawer `padding-left: env(safe-area-inset-left)`; sheets top and bottom; sticky
-  landing header `padding-inline: max(16px, env(safe-area-inset-left))`; toasts `top: calc(16px +
+  landing header `padding-inline: max(16px, env(safe-area-inset-left))`; toasts `top: max(12px,
   env(safe-area-inset-top))`.
 - Full-height frames, sheets and drawers use `100dvh`, never `100vh`.
 
@@ -157,6 +157,6 @@ Driven by the component's container, not by the viewport:
 | RSP-03 | Below 640px: secondary page-header actions go into "More actions"; the primary keeps its text; 2 actions in a 2-column grid | B/M |
 | RSP-04 | Below 768px: secondary toolbar buttons turn icon-only, with `aria-label` and tooltip | B/M |
 | RSP-05 | No empty column or area wider than 25% of the usable width in any band | B: probe + M |
-| RSP-06 | Components adapt with container queries; media queries only for the shell and page-level layout | S: no width `@media` in component styles |
+| RSP-06 | Components adapt with container queries; media queries only for the shell and page-level layout | S: no width `@media` in component styles besides the page-level list above |
 | RSP-07 | No hover-only affordances | B: with `(hover: none)` emulated, every action is visible and reachable |
 | RSP-08 | Safe areas respected | S: `viewport-fit=cover` and `env(safe-area-inset-*)` on fixed edges; B: at 390×844 no control under the notch or home indicator |

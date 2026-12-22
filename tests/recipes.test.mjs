@@ -1,0 +1,99 @@
+// The references are read one by one but used together: these tests load every CSS block they contain and check
+// that the recipes compose and follow the rules they illustrate.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const REFERENCES = new URL('../plugins/crinevo-design/skills/crinevo-design/references/', import.meta.url);
+const BASE = readFileSync(new URL('../assets/base.css', REFERENCES), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const files = readdirSync(REFERENCES).filter((f) => f.endsWith('.md'));
+const read = (file) => readFileSync(new URL(file, REFERENCES), 'utf8');
+
+/** Flat rule list: [{ file, context, selector, declarations: Map }]. Keyframes are kept under their own name. */
+function rules(file) {
+  const out = [];
+  for (const [, block] of read(file).matchAll(/```css\n([\s\S]*?)```/g)) {
+    const text = block.replace(/\/\*[\s\S]*?\*\//g, '');
+    const stack = [];
+    let buffer = '';
+    for (const ch of text) {
+      if (ch === '{') {
+        stack.push({ prelude: buffer.trim().replace(/\s+/g, ' '), body: '' });
+        buffer = '';
+      } else if (ch === '}') {
+        const frame = stack.pop();
+        const declarations = new Map();
+        for (const part of `${frame.body}${buffer}`.split(';')) {
+          const at = part.indexOf(':');
+          if (at > 0) declarations.set(part.slice(0, at).trim(), part.slice(at + 1).trim().replace(/\s+/g, ' '));
+        }
+        if (declarations.size) out.push({ file, context: stack.map((s) => s.prelude).join(' '), selector: frame.prelude, declarations });
+        buffer = '';
+      } else if (ch === ';' && stack.length) {
+        stack.at(-1).body += `${buffer};`;
+        buffer = '';
+      } else buffer += ch;
+    }
+  }
+  return out;
+}
+
+const all = files.flatMap(rules);
+const only = (selector, context = '') => all.filter((r) => r.selector === selector && r.context === context);
+
+test('a component class is defined in one reference only', () => {
+  const owners = new Map();
+  for (const rule of all) {
+    if (!/^(\.c-[\w-]+|@keyframes c-[\w-]+)$/.test(rule.context.startsWith('@keyframes') ? rule.context : rule.selector)) continue;
+    const name = rule.context.startsWith('@keyframes') ? rule.context : rule.selector;
+    if (!owners.has(name)) owners.set(name, new Set());
+    owners.get(name).add(rule.file);
+  }
+  // Keyframes repeat on purpose in the Tailwind file, which replaces the plain CSS ones.
+  const shared = [...owners].map(([name, set]) => [name, [...set].filter((f) => !(name.startsWith('@') && f === 'implementation-tailwind-v4.md'))])
+    .filter(([, list]) => list.length > 1);
+  assert.deepEqual(shared, []);
+});
+
+test('no selector gets two different values for one property across references', () => {
+  const seen = new Map();
+  const conflicts = [];
+  for (const rule of all) {
+    if (!rule.selector.includes('.c-')) continue;
+    for (const [property, value] of rule.declarations) {
+      const key = `${rule.context} ${rule.selector} { ${property} }`;
+      const previous = seen.get(key);
+      if (previous && previous.file !== rule.file && previous.value !== value) conflicts.push(`${key}: ${previous.value} (${previous.file}) × ${value} (${rule.file})`);
+      else seen.set(key, { value, file: rule.file });
+    }
+  }
+  assert.deepEqual(conflicts, []);
+});
+
+test('the shell content column stays in the flexible track when the sidebar is hidden', () => {
+  assert.equal(only('.c-shell__column')[0].declarations.get('grid-column'), '2');
+  assert.match(read('layout-shell.md'), /<div class="col-start-2 flex min-h-0 min-w-0 flex-col">/);
+});
+
+test('the menu button is hidden with enough specificity to beat .c-icon-button', () => {
+  assert.equal(only('.c-icon-button.c-menu-button', '@media (min-width: 1280px)')[0]?.declarations.get('display'), 'none');
+});
+
+test('media queries are mobile first and use the documented widths [TOK-09]', () => {
+  for (const file of files) {
+    for (const [, block] of read(file).matchAll(/```css\n([\s\S]*?)```/g)) {
+      for (const [query] of block.matchAll(/@media [^{]*(?:width)[^{]*/g)) {
+        const width = query.match(/^@media \(min-width: (\d+)px\) ?$/)?.[1];
+        const allowed = ['640', '768', '1024', '1280', '1536', ...(file === 'landing.md' ? ['1000'] : [])];
+        assert.ok(allowed.includes(width), `${file}: ${query.trim()}`);
+      }
+    }
+  }
+});
+
+test('reduced motion reaches the pseudo-elements the recipes animate [MOT-05]', () => {
+  const reduced = BASE.slice(BASE.indexOf('@media (prefers-reduced-motion: reduce)'));
+  for (const selector of ['*::backdrop', '*::details-content']) assert.ok(reduced.includes(selector), selector);
+  // An unknown pseudo-element invalidates its whole selector list, so it must not share one.
+  assert.match(reduced, /\}\s*\*::details-content \{/);
+});

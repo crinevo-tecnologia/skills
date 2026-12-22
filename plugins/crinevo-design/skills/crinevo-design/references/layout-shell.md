@@ -45,7 +45,8 @@ skip link (first focusable element, hidden until focused)
 ```css
 .c-shell { display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr);
   height: 100dvh; overflow: hidden; background: var(--color-background); }
-.c-shell__column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* Column 2 on purpose: with the sidebar hidden below 1280px, auto-placement would put it in the auto track. */
+.c-shell__column { grid-column: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .c-main { flex: 1; min-height: 0; overflow-y: auto; }
 .c-main:focus, .c-main:focus-visible { outline: none; }
 .c-content { width: 100%; max-width: var(--content-wide); margin-inline: auto; padding: var(--content-padding); }
@@ -56,7 +57,7 @@ skip link (first focusable element, hidden until focused)
 ```html
 <div class="grid h-dvh grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-background">
   <aside class="…sidebar…"></aside>
-  <div class="flex min-h-0 min-w-0 flex-col">
+  <div class="col-start-2 flex min-h-0 min-w-0 flex-col">
     <header class="…header…"></header>
     <main id="main-content" tabindex="-1" class="min-h-0 flex-1 overflow-y-auto focus:outline-none">
       <div class="mx-auto w-full max-w-(--content-wide) p-(--content-padding)">…</div>
@@ -96,9 +97,8 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
   `--ease-emphasized`; the panel content fades in over 150ms after the switch; with reduced motion both are instant
   [LAY-02]. The sidebar width is the only layout property allowed to animate (exception to MOT-06): pause expensive
   re-measuring (charts, virtual lists) until `transitionend`.
-- Persist the mode in a cookie (`sidebar=compact`, same attributes as the theme cookie) and apply it before the first
-  paint: on the server from the cookie, or as `data-sidebar="compact"` on `<html>` from the head script (see Theme)
-  [LAY-07].
+- Persist the mode with `setSidebarMode('compact' | 'expanded')`; the head script applies it before the first paint as
+  `data-sidebar="compact"` on `<html>` (see Theme) [LAY-07].
 - Groups: a button with `aria-expanded` and `aria-controls`; chevron 16 rotates 90° in 200ms. One group open at a
   time; the group holding the current page opens on navigation. Content opens with `grid-template-rows: 0fr → 1fr` +
   opacity, 250ms `--ease-standard` [MOT-03]; closed content is `inert`; Esc inside a group closes it and focuses its button.
@@ -121,7 +121,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
   border-right: 1px solid var(--color-border-subtle); background: var(--color-background);
   transition: width var(--duration-layout) var(--ease-emphasized); }
 :root[data-sidebar="compact"] .c-sidebar { width: var(--shell-sidebar-compact); }
-@media (min-width: 1280px) { .c-sidebar { display: flex; } .c-menu-button { display: none; } }
+@media (min-width: 1280px) { .c-sidebar { display: flex; } .c-icon-button.c-menu-button { display: none; } }
 .c-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; }
 .c-nav__section { margin-top: 16px; }
 .c-nav__label { padding: 0 12px 8px; font-size: 0.75rem; line-height: 1rem; font-weight: 600;
@@ -130,7 +130,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 .c-nav__item { display: flex; align-items: center; gap: 12px; min-height: var(--target-min); padding: 8px 12px;
   border-radius: var(--radius-control); font-size: 0.875rem; line-height: 1.25rem; font-weight: 500;
   color: var(--color-text-secondary); text-decoration: none; }
-.c-nav__item:not([aria-disabled="true"]):hover { background: var(--color-surface); color: var(--color-text); }
+.c-nav__item:not([aria-disabled="true"], [aria-current="page"]):hover { background: var(--color-surface); color: var(--color-text); }
 .c-nav__item[aria-current="page"] { background: var(--color-action); color: var(--color-on-action); }
 .c-nav__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 ```
@@ -145,7 +145,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
   duration-250 ease-emphasized xl:flex sidebar-compact:w-(--shell-sidebar-compact)">
 <a class="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-text-secondary
   hover:bg-surface hover:text-text aria-[current=page]:bg-action aria-[current=page]:text-on-action
-  aria-disabled:opacity-50">
+  aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-text-secondary">
 ```
 
 ## Header
@@ -160,7 +160,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 | Side padding | equal to the content padding: 16 below 768px, 24 from 768px [LAY-03] |
 | End group | gap 8 (4 below 640px) |
 | Icon button | 44×44, radius 8, icon 20 `--color-text-secondary`; hover and open: background surface, text `--color-text`; `aria-label` + tooltip |
-| Search, ≥ 1536 / 1280–1535 | pill-shaped button 240 / 208px wide, 44 high, fully rounded, border 1px subtle, background surface, padding 0 16, gap 8, Search 16, placeholder 14 secondary (truncated), shortcut hint at the end (⌘K on macOS, Ctrl K elsewhere) |
+| Search, ≥ 1536 / 1280–1535 | pill-shaped button 240 / 208px wide, 44 high, fully rounded, border 1px `--color-border`, background surface, padding 0 16, gap 8, Search 16, placeholder 14 secondary (truncated), shortcut hint at the end (⌘K on macOS, Ctrl K elsewhere) |
 | Search, < 1280 | icon button with tooltip "Search (Ctrl K)"; the shortcut works at every width |
 | Counter | 18px high, min-width 18, padding 0 4px, fully rounded, 12/18 600 `tabular-nums`, background `--color-accent`, text `--color-on-accent`, 2px `outline` in `--color-background` (not a shadow), pinned to the icon's top-right; above 99 shows "99+"; hidden at 0 [LAY-08] |
 | Header panel, ≥ 768 | popover 480px (max `calc(100vw - 24px)`), max-height min(672px, available space), align end, offset 8, radius 12, border subtle, shadow lg |
@@ -179,15 +179,13 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
   focus is inside; its trigger shows the open state. Below 1024px it becomes a modal sheet from the right (100% below
   640px, 496px from 640px) with overlay and focus trap.
 
+`.c-icon-button` comes from `actions.md`.
+
 ```css
 .c-header { position: relative; z-index: var(--z-header); display: flex; align-items: center; gap: 12px;
   height: var(--shell-header); flex-shrink: 0; padding-inline: var(--content-padding);
   border-bottom: 1px solid var(--color-border-subtle); background: var(--color-background); }
 .c-header__end { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; }
-.c-icon-button { position: relative; display: inline-flex; align-items: center; justify-content: center;
-  width: var(--target-min); height: var(--target-min); border-radius: var(--radius-control);
-  color: var(--color-text-secondary); }
-.c-icon-button:hover, .c-icon-button[aria-expanded="true"] { background: var(--color-surface); color: var(--color-text); }
 .c-counter { position: absolute; top: 2px; left: 24px; min-width: 18px; height: 18px; padding-inline: 4px;
   border-radius: 9999px; background: var(--color-accent); color: var(--color-on-accent);
   outline: 2px solid var(--color-background); font-size: 0.75rem; line-height: 18px; font-weight: 600;
@@ -286,27 +284,11 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 | Item | Rule |
 |---|---|
 | Preferences | System (default), Light, Dark |
-| Storage | cookie `theme=<value>; path=/; max-age=31536000; samesite=lax` (a server render can read it); a static site may use `localStorage` and read it in the same script |
-| Applying | inline script first in `<head>`: class `light` or `dark` on `<html>` before the first paint; `color-scheme` comes from the token blocks; without JavaScript, `@media (prefers-color-scheme)` in the tokens covers System [TOK-07] |
+| Storage | cookies `theme` and `sidebar` (`path=/; max-age=31536000; samesite=lax`, so a server render can read them) mirrored in `localStorage` for static sites |
+| Applying | the head script of [implementation-css.md](implementation-css.md) §2, the only version: after the `theme-color` metas and before the stylesheets it sets `light` or `dark` and the sidebar mode on `<html>` before the first paint; without JavaScript, `@media (prefers-color-scheme)` in the tokens covers System [TOK-07] [LAY-07] |
 | Meta | `<meta name="color-scheme" content="light dark">`; two `theme-color` metas with `media="(prefers-color-scheme: …)"`, each set to that scheme's `--color-background` |
 | System changes | while the preference is System, listen to `matchMedia('(prefers-color-scheme: dark)')` and swap the class |
-| Changing | write the cookie, swap the class; `assets/base.css` transitions body colors on theme changes, never on load (the class exists before the first paint) |
-
-```html
-<script>
-  (function () {
-    try {
-      var c = document.cookie, r = document.documentElement;
-      var m = c.match(/(?:^|; )theme=(light|dark|system)/), pref = m ? m[1] : 'system';
-      var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-      r.classList.remove('light', 'dark');
-      r.classList.add(dark ? 'dark' : 'light');
-      r.dataset.themePreference = pref;
-      if (/(?:^|; )sidebar=compact/.test(c)) r.dataset.sidebar = 'compact';
-    } catch (e) {}
-  })();
-</script>
-```
+| Changing | `setThemePreference('light' \| 'dark' \| 'system')` from that script; `assets/base.css` transitions body colors on theme changes, never on load (the class exists before the first paint) |
 
 - Selector, cycle variant (header): icon button 44×44, icon 20 (Monitor for System, Sun, Moon); order System → Light →
   Dark; `aria-label` and tooltip "Theme: System. Switch to Light." (pt-BR "Tema: Sistema. Mudar para Claro.", es

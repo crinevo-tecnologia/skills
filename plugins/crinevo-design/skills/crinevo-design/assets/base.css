@@ -102,10 +102,16 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
+  }
+  /* On its own: a browser that does not know this pseudo-element drops the whole selector list. */
+  *::details-content {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
   }
 }

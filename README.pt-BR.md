@@ -7,7 +7,7 @@ com o padrão aberto [Agent Skills](https://agentskills.io).
 
 | Skill | Versão | O que faz |
 |---|---|---|
-| [crinevo-design](plugins/crinevo-design/skills/crinevo-design/SKILL.md) | 1.0.0 | Design system opinativo e mensurável para interfaces web: cria, audita e reestrutura telas |
+| [crinevo-design](plugins/crinevo-design/skills/crinevo-design/SKILL.md) | 1.1.0 | Design system opinativo e mensurável para interfaces web: cria, audita e reestrutura telas |
 
 ## crinevo-design
 
@@ -54,9 +54,15 @@ claude plugin marketplace add crinevo-tecnologia/skills
 claude plugin install crinevo-design@crinevo --scope user
 ```
 
-Escopos: `user`, `project`, `local`. Para atualizar: `/plugin marketplace update crinevo` (no terminal,
-`claude plugin marketplace update crinevo`). Marketplaces de terceiros não se atualizam sozinhos
-por padrão; ative na aba Marketplaces do `/plugin` se quiser.
+Escopos: `user`, `project`, `local`. Para atualizar, rode `/plugin marketplace update crinevo` numa sessão ou, no
+terminal:
+
+```bash
+claude plugin update crinevo-design@crinevo
+```
+
+A versão nova carrega na próxima sessão, ou após `/reload-plugins` numa sessão aberta. Marketplaces de terceiros não se
+atualizam sozinhos por padrão; ative na aba Marketplaces do `/plugin` se quiser.
 
 *Para um time num projeto* — versione isto no `.claude/settings.json` do projeto:
 
@@ -99,15 +105,15 @@ pasta de skills do agente. A pasta é autossuficiente (licença, aviso, referên
 
 ### Uso
 
-- "Crie a página de listagem de projetos com busca, filtros e paginação."
+- "Use o crinevo-design para criar a página de listagem de projetos com busca, filtros e paginação."
 - "Audite esta tela com o crinevo-design e diga o que corrigir." (nenhum arquivo é alterado)
 - "Aplique o crinevo-design neste app." (o agente varre o projeto, lista conflitos e pede aprovação por camada)
-- "Gere a paleta para a cor da marca #0f766e."
+- "Gere a paleta do crinevo-design para a cor da marca #0f766e."
 
 Os scripts exigem Node.js 18 ou mais recente e não têm dependências.
 
-A skill é carregada sozinha quando o pedido combina com a descrição dela, e citar "crinevo-design" no pedido já
-basta. Para forçar o uso:
+Cite "crinevo-design" no pedido e o agente carrega a skill. Ela é conservadora de propósito: um pedido genérico de
+interface pode não acioná-la, e as instruções de design do próprio projeto prevalecem. Para forçar o uso:
 
 | Ferramenta | Acionamento explícito |
 |---|---|
@@ -148,7 +154,14 @@ node --test tests/*.test.mjs
 claude plugin validate --strict ./plugins/crinevo-design
 ```
 
-As releases têm tag por skill (`crinevo-design-v1.0.0`); o workflow de release anexa um zip por skill.
+Depois de mudar uma receita, sirva a raiz do repositório e meça `tests/fixtures/recipes-page.html` como o cabeçalho dela
+explica. As avaliações consomem o seu próprio uso:
+
+```bash
+claude plugin eval ./plugins/crinevo-design --scaffold --allow-tools Bash Write Edit --no-publish
+```
+
+As releases têm tag por skill (`crinevo-design-v1.1.0`); o workflow de release anexa um zip por skill.
 
 ## Licença
 

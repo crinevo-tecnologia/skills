@@ -23,7 +23,7 @@ layout sizes and control sizes. Read it before writing or auditing CSS. Color va
 | File | Contains |
 |---|---|
 | `assets/tokens.css` | all tokens as custom properties; light in `:root, .light`, dark in `.dark`, system theme via `prefers-color-scheme` |
-| `assets/theme.tailwind.css` | the same tokens for Tailwind v4: `@theme { --color-*: initial; … }`, `@custom-variant dark` |
+| `assets/theme.tailwind.css` | the same tokens for Tailwind v4: `@theme static { --color-*: initial; … }`, `@custom-variant dark` |
 | `assets/base.css` | base layer: body type 14/20, one focus outline, links, `::selection`, skip link, `.num`, reduced motion |
 
 - Use only semantic tokens in screens and components; raw `#hex`, `rgb()`, `hsl()` and `oklch()` appear only in theme
@@ -159,8 +159,8 @@ default `--spacing: 0.25rem`, `gap-0.5` = 2px, `gap-2` = 8px, `p-5` = 20px, `py-
 | Token | px | Tailwind | Use |
 |---|---|---|---|
 | `--radius-badge` | 6 | `rounded-badge` | badges, skeleton blocks, keyboard keys |
-| `--radius-control` | 8 | `rounded-control` | buttons, inputs, selects, icon buttons, tabs, menu items, popovers, tooltips |
-| `--radius-surface` | 12 | `rounded-surface` | listing frames, cards, KPI cards, dialogs, menus, tab lists, state panels |
+| `--radius-control` | 8 | `rounded-control` | buttons, inputs, selects, icon buttons, tabs, menu items, select lists, tooltips |
+| `--radius-surface` | 12 | `rounded-surface` | listing frames, cards, KPI cards, dialogs, menus, popovers, tab lists, state panels |
 | `--radius-auth-card` | 16 | `rounded-auth-card` | sign-in card (≥ 640) |
 | `--radius-feature` | 24 | `rounded-feature` | landing pricing card and final call-to-action card |
 | none | 0 | `rounded-none` | sheets, drawers, header, footer, sidebar |
@@ -189,14 +189,14 @@ default `--spacing: 0.25rem`, `gap-0.5` = 2px, `gap-2` = 8px, `p-5` = 20px, `py-
 | `--z-drawer` | 200 | navigation drawer and its scrim (< 1280) |
 | `--z-overlay` | 250 | scrim of sheets and dialogs |
 | `--z-modal` | 251 | sheet and dialog panels |
-| `--z-popover` | 260 | popovers, menus, select lists |
+| `--z-confirm` | 255 | stacked confirmation (scrim first, panel after it in DOM order) |
+| `--z-popover` | 260 | popovers, menus, select lists; above confirmations, which may hold them |
 | `--z-tooltip` | 270 | tooltips |
-| `--z-confirm` | 280 | stacked confirmation (scrim first, panel after it in DOM order) |
 | `--z-toast` | 290 | toasts |
 | `--z-hint` | 300 | control hints that must cover every layer |
 | `--z-skip-link` | 500 | skip link |
 
-- Use only these names: `z-index: var(--z-modal)` or `z-(--z-modal)`; no values between them such as 252–259
+- Use only these names: `z-index: var(--z-modal)` or `z-(--z-modal)`; no values between them such as 252
   [ZIX-01]. Inside a component that isolates its own stacking context (`isolation: isolate`), local 0, 1 and 10 are
   allowed (for example a tab indicator under its labels). Render floating layers in a portal at the end of `body`.
 
@@ -236,7 +236,7 @@ Use them as `max-w-(--sheet-md)`, `h-(--shell-header)` or `var(--content-wide)`.
 
 | Control | Size |
 |---|---|
-| Minimum target (`--target-min`) | 44 × 44px; 24 × 24px only inline in running text [BTN-02] |
+| Minimum target (`--target-min`) | 44 × 44px; 24 × 24px only for links in running text [BTN-02] |
 | Button xs · sm · md · lg · xl | min height 44 · 44 · 44 · 48 · 56px; side padding 10 · 12 · 16 · 20 · 24px |
 | Icon button, row menu trigger | 44 × 44px, radius 8 |
 | Input, select (`--control-height`) | 48px, text 16px |

@@ -52,14 +52,8 @@ Applies to sheets, dialogs and confirmations.
   close [FRM-09].
 - Reduced motion: animations run at 1ms (see [base.css](../assets/base.css)); the unmount still waits for `animationend`.
 
-```js
-// Close with exit animation, then unmount and restore focus [OVL-04, OVL-05].
-function closeOverlay(panel, overlay, done) {
-  for (const el of [panel, overlay]) { el.dataset.state = 'closed'; el.inert = true; }
-  const running = [panel, overlay].flatMap((el) => el.getAnimations());
-  Promise.all(running.map((a) => a.finished)).then(done); // done = unmount + focus trigger
-}
-```
+One script does all of this, for sheets, dialogs and confirmations: `overlay.js` in
+[implementation-css.md](implementation-css.md) §7. Headless libraries such as Radix behave the same way.
 
 ## 3. Sheet
 
@@ -97,23 +91,23 @@ read it on load, remove it after the exit animation ends.
 ```css
 .c-overlay { position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--color-overlay); }
 .c-sheet { position: fixed; inset-block: 0; right: 0; z-index: var(--z-modal); display: flex;
-  flex-direction: column; height: 100dvh; width: min(100%, var(--sheet-md)); container-type: inline-size;
+  flex-direction: column; height: 100dvh; width: min(100%, var(--sheet-md)); container: sheet / inline-size; outline: none;
   background: var(--color-background); box-shadow: var(--shadow-xl); }
 .c-sheet[data-size="sm"] { width: min(100%, var(--sheet-sm)); }
 .c-sheet[data-size="lg"] { width: min(100%, var(--sheet-lg)); }
-.c-sheet__header { position: relative; padding: 24px 64px 16px 24px; border-bottom: 1px solid var(--color-border-subtle); }
+.c-sheet__header { position: relative; padding: 16px 64px 16px 16px; border-bottom: 1px solid var(--color-border-subtle); }
 .c-sheet__title { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.375; }
 .c-sheet__subtitle { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.625; color: var(--color-text-secondary); }
 .c-sheet__close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: var(--radius-control); }
-.c-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px;
+.c-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 16px;
   display: flex; flex-direction: column; gap: 20px; }
 .c-sheet__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 80px; padding: 16px 24px; border-top: 1px solid var(--color-border-subtle); }
+  min-height: 80px; padding: 16px; border-top: 1px solid var(--color-border-subtle); }
 .c-sheet__actions { display: flex; gap: 12px; margin-left: auto; }
-@container (width < 544px) { .c-sheet__actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } }
-@media (width < 640px) {
-  .c-sheet__header { padding: 16px 64px 16px 16px; }
-  .c-sheet__body, .c-sheet__footer { padding-inline: 16px; }
+@container sheet (width < 544px) { .c-sheet__actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } }
+@container sheet (min-width: 640px) {
+  .c-sheet__header { padding: 24px 64px 16px 24px; }
+  .c-sheet__body, .c-sheet__footer { padding-inline: 24px; }
 }
 .c-sheet[data-state="open"] { animation: c-sheet-in var(--duration-layout) var(--ease-standard); }
 .c-sheet[data-state="closed"] { animation: c-sheet-out var(--duration-layout) var(--ease-standard) forwards; }
@@ -129,13 +123,13 @@ read it on load, remove it after the exit animation ends.
 ```html
 <div class="fixed inset-0 z-(--z-overlay) bg-overlay"></div>
 <section class="@container fixed inset-y-0 right-0 z-(--z-modal) flex h-dvh w-full max-w-(--sheet-md) flex-col bg-background shadow-xl">
-  <header class="relative shrink-0 border-b border-border-subtle pt-4 pr-16 pb-4 pl-4 sm:pt-6 sm:pl-6">
+  <header class="relative shrink-0 border-b border-border-subtle pt-4 pr-16 pb-4 pl-4 @min-[640px]:pt-6 @min-[640px]:pl-6">
     <h2 class="text-xl font-semibold leading-snug text-text">…</h2>
     <p class="mt-2 text-sm leading-relaxed text-text-secondary">…</p>
     <button class="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-control text-text-secondary hover:bg-surface">…</button>
   </header>
-  <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">…</div>
-  <footer class="flex min-h-20 shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-4 py-4 sm:px-6">
+  <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-5 @min-[640px]:px-6">…</div>
+  <footer class="flex min-h-20 shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-4 py-4 @min-[640px]:px-6">
     <!-- Back text button -->
     <div class="ml-auto flex gap-3 @max-[34rem]:grid @max-[34rem]:w-full @max-[34rem]:grid-cols-2">…</div>
   </footer>
@@ -173,19 +167,19 @@ shows spinner + gerund, close paths blocked) [OVL-15] · dirty (discard flow) ·
 .c-dialog { position: fixed; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-modal);
   width: calc(100% - 32px); max-width: var(--dialog-md); max-height: calc(100dvh - 32px); overflow-y: auto;
   overscroll-behavior: contain; padding: 20px; border: 1px solid var(--color-border);
-  border-radius: var(--radius-surface); background: var(--color-background); box-shadow: var(--shadow-lg); }
+  border-radius: var(--radius-surface); background: var(--color-background); box-shadow: var(--shadow-lg); outline: none; }
 .c-dialog[data-size="sm"] { max-width: var(--dialog-sm); }
 .c-dialog[data-size="lg"] { max-width: var(--dialog-lg); }
 .c-dialog__title { margin: 0; padding-right: 44px; font-size: 1.125rem; font-weight: 600; line-height: 1.375; }
 .c-dialog__description { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.625; color: var(--color-text-secondary); }
 .c-dialog__body { margin-top: 20px; }
 .c-dialog__close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: var(--radius-control); }
-.c-dialog__footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.c-dialog__footer { display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 20px; }
 .c-dialog__footer[data-separator] { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle); }
-@media (width < 640px) { .c-dialog__footer { flex-direction: column-reverse; } .c-dialog__footer > * { width: 100%; } }
+@media (min-width: 640px) { .c-dialog__footer { flex-direction: row; justify-content: flex-end; } }  /* the box follows the viewport */
 .c-dialog[data-state="open"] { animation: c-pop-in var(--duration-micro) var(--ease-out); }
 .c-dialog[data-state="closed"] { animation: c-pop-out var(--duration-micro) var(--ease-out) forwards; }
-.c-overlay[data-kind="dialog"][data-state] { animation-duration: var(--duration-micro); }
+.c-overlay[data-kind="dialog"][data-state] { animation-duration: var(--duration-micro); animation-timing-function: var(--ease-out); }
 @keyframes c-pop-in { from { opacity: 0; scale: 0.95; } }  @keyframes c-pop-out { to { opacity: 0; scale: 0.95; } }
 ```
 
@@ -239,12 +233,17 @@ One flow for every dirty sheet or dialog [OVL-10]; no "Keep editing", "Close" or
 | Level | Overlay token | Layer | Used by |
 |---|---|---|---|
 | First | `--color-overlay` (light 40%, dark 50%) | overlay `--z-overlay` 250, content `--z-modal` 251 | sheet, dialog |
-| Stacked | `--color-overlay-stacked` (light 24%, dark 30%) | overlay and content `--z-confirm` 280 (overlay first in DOM) | confirmation, discard over a sheet or dialog |
+| Stacked | `--color-overlay-stacked` (light 24%, dark 30%) | overlay and content `--z-confirm` 255 (overlay first in DOM) | confirmation, discard over a sheet or dialog |
 
 - Only these two overlay tokens exist; no blur, no per-screen opacity [OVL-11]. A confirmation opened from the page
   (no overlay below) uses the first-level token at `--z-confirm`.
+```css
+.c-overlay[data-level="confirm"], .c-dialog[data-level="confirm"] { z-index: var(--z-confirm); }
+.c-overlay[data-stacked] { background: var(--color-overlay-stacked); }  /* another overlay is open below */
+```
+
 - Menus and popovers inside overlays use `--z-popover` 260, tooltips `--z-tooltip` 270, toasts `--z-toast` 290,
-  control hints `--z-hint` 300. Never invent intermediate values [ZIX-01].
+  control hints `--z-hint` 300, all above confirmations. Never invent intermediate values [ZIX-01].
 
 ## 8. Preparing data before opening
 
@@ -315,7 +314,7 @@ them [TIP-01].
 |---|---|---|---|
 | Purpose | name of an icon-only control or one short fact [TIP-01] | explain a concept, field or rule (1–3 sentences) [TIP-03] | icon name or why a control is blocked [TIP-04] |
 | Opens on | hover after 400ms, `:focus-visible` (not focus restored by a click) | hover, focus, click/tap | hover and `:focus-visible`, no delay |
-| Trigger | the control itself | Info button 24×24, icon 16, `aria-label` "About {topic}", `aria-expanded` | wrapper around the control |
+| Trigger | the control itself | Info button with a 44×44 target, icon 16, `aria-label` "About {topic}", `aria-expanded`; negative margin −10px keeps a 24px footprint next to a label | wrapper around the control |
 | Size | max `min(320px, 100vw − 32px)`, padding 8/12, 14px | popover 288, padding 12, 14px line-height 1.625 `--color-text-secondary` | max 288, padding 8/12, 12px |
 | Surface | radius 8, 1px `--color-border-subtle`, `--shadow-lg`, offset 8 | popover (section 10), offset 4 | radius 8, 1px `--color-border-subtle`, offset 8 |
 | Layer · motion | `--z-tooltip` · fade 150ms | `--z-popover` · fade + scale 150ms | `--z-hint` · none |
@@ -349,7 +348,7 @@ them [TIP-01].
 | OVL-17 | Destructive confirmations focus Cancel first and do not close on outside click | B: `activeElement` on open; click on overlay keeps it open |
 | MNU-03 | Menu trigger 44×44, icon 20, `aria-label` naming the record; content aligned to the end, offset 4, min 192, max `100vw − 32` | B/S |
 | MNU-04 | A menu item that opens an overlay closes the menu first; focus returns to the menu trigger when the overlay closes | B: `activeElement` after closing the overlay |
-| TIP-03 | Info hint: 24×24 trigger labeled "About {topic}", opens on hover, focus and click/tap, 288px popover reachable by keyboard | B |
+| TIP-03 | Info hint: 44×44 trigger (24px footprint) labeled "About {topic}", opens on hover, focus and click/tap, 288px popover reachable by keyboard | B |
 | TIP-04 | Control hint only names an icon or explains a block, opens without delay at 12px, and its text is also in the control's accessible name or description | S/B |
 | TST-02 | Validation and form errors never appear as toasts | M: no toast call in submit-validation paths |
 | TST-03 | Toasts have a 44×44 close button with a name; `role="alert"` only for danger, `role="status"` otherwise | S/B |

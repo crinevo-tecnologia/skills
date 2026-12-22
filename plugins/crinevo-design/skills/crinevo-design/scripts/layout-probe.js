@@ -17,6 +17,8 @@
   const ALLOWED_DURATIONS = [150, 200, 250, 300, 650, 680, 700, 800, 900];
   const LOOP_DURATIONS = [1000, 2000]; // spinner, skeleton pulse [MOT-01]
   const INTERACTIVE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="option"], [tabindex]:not([tabindex="-1"])';
+  // What an overlay may animate while it leaves; hover colors of its buttons are not an exit [MOT-06].
+  const EXIT_PROPERTIES = /^(opacity|transform|translate|scale|rotate|clip-path|height|overlay|display)$/;
   const ACTION_LABELS = /^(actions?|ações|acoes|acciones|opções|options)$/i;
 
   let clsValue = 0;
@@ -118,6 +120,37 @@
     return result;
   }
 
+  /** Text and background colors as painted, including the opacity of the element and its ancestors. */
+  function paintedColors(el, style) {
+    const bg = backgroundOf(el);
+    if (!bg) return null;
+    let fg = rgba(style.color);
+    if (fg[3] < 1) fg = blend(fg, bg);
+    let opacity = 1;
+    let outer = null;
+    for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+      const own = Number(getComputedStyle(node).opacity);
+      if (own < 1) {
+        opacity *= own;
+        outer = node;
+      }
+    }
+    if (!outer) return { fg, bg, opacity };
+    const behind = outer.parentElement ? backgroundOf(outer.parentElement) : [255, 255, 255, 1];
+    if (!behind) return null;
+    const fade = (color) => blend([color[0], color[1], color[2], opacity], behind);
+    return { fg: fade(fg), bg: fade(bg), opacity };
+  }
+
+  const isFading = (el) => {
+    for (let node = el; node && node.nodeType === 1; node = node.parentElement) if (node.getAnimations().length) return true;
+    return false;
+  };
+
+  /** Scrollers that may be wider than their box: declared dense tables and named, focusable regions [LST-11]. */
+  const mayScrollSideways = (el) => Boolean(el.closest('[data-dense-table]')) || /^(TEXTAREA|INPUT|SELECT|PRE|CODE)$/.test(el.tagName)
+    || el.getAttribute('role') === 'tablist' || (el.tabIndex === 0 && (el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')));
+
   function hasOwnText(el) {
     for (const node of el.childNodes) if (node.nodeType === 3 && node.textContent.trim()) return true;
     return false;
@@ -132,7 +165,9 @@
   function accessibleName(el) {
     const labelledby = el.getAttribute('aria-labelledby');
     if (labelledby) return labelledby.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim();
-    return (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.value || '').trim();
+    const inner = [...el.querySelectorAll('img[alt], [aria-label]')].map((node) => node.getAttribute('aria-label') || node.alt || '').join(' ');
+    return [el.getAttribute('aria-label'), el.textContent, inner, el.getAttribute('alt'), el.getAttribute('title'), el.value]
+      .map((text) => (text || '').trim()).find(Boolean) ?? '';
   }
 
   function run(options = {}) {
@@ -148,6 +183,15 @@
     if (doc.scrollWidth > doc.clientWidth + 1) {
       const offenders = all.filter((el) => isVisible(el) && el.getBoundingClientRect().right > doc.clientWidth + 1).slice(0, 5);
       add('RSP-02', 'error', `Horizontal page overflow: ${doc.scrollWidth}px content in a ${doc.clientWidth}px viewport.`, offenders[0], { offenders: offenders.map(selectorOf) });
+    }
+    // In an app shell the document never overflows: the wide content is inside <main> or another scroller.
+    const main = document.querySelector('main, [role="main"]');
+    for (const el of new Set([main, root, ...all])) {
+      if (!el || el === document.body || el.scrollWidth <= el.clientWidth + 1 || !isVisible(el) || mayScrollSideways(el)) continue;
+      if (!/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+      const edge = el.getBoundingClientRect().left + el.clientLeft + el.clientWidth;
+      const offenders = [...el.querySelectorAll('*')].filter((child) => isVisible(child) && child.getBoundingClientRect().right > edge + 1).slice(0, 5);
+      add('RSP-02', el === main ? 'error' : 'warning', `Horizontal overflow inside a scroll area: ${el.scrollWidth}px content in ${el.clientWidth}px.`, el, { offenders: offenders.map(selectorOf) });
     }
     if (!doc.getAttribute('lang')) add('A11Y-03', 'error', '<html> has no lang attribute.');
     if (!document.querySelector('main, [role="main"]')) add('A11Y-03', 'warning', 'No main landmark.');
@@ -188,17 +232,15 @@
       if (hasOwnText(el)) {
         const size = parseFloat(style.fontSize);
         if (size < 12) add('TYP-02', 'error', `Text at ${size}px (minimum 12px).`, el, { text: el.textContent.trim().slice(0, 40) });
-        const bg = backgroundOf(el);
-        if (bg) {
-          let fg = rgba(style.color);
-          if (fg[3] < 1) fg = blend(fg, bg);
-          const opacity = Number(style.opacity);
-          const contrast = ratio(fg, bg);
+        const painted = paintedColors(el, style);
+        if (painted && painted.opacity > 0) {
+          const contrast = ratio(painted.fg, painted.bg);
           const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
           const minimum = large ? 3 : 4.5;
           const disabled = el.closest('[disabled], [aria-disabled="true"]');
-          if (contrast < minimum && !disabled && opacity === 1) {
-            add('TOK-03', 'error', `Text contrast ${contrast.toFixed(2)}:1 (minimum ${minimum}:1).`, el, { text: el.textContent.trim().slice(0, 40), color: style.color });
+          if (contrast < minimum && !disabled && (painted.opacity === 1 || !isFading(el))) {
+            const faded = painted.opacity < 1 ? ` at ${Math.round(painted.opacity * 100)}% opacity` : '';
+            add('TOK-03', 'error', `Text contrast ${contrast.toFixed(2)}:1${faded} (minimum ${minimum}:1).`, el, { text: el.textContent.trim().slice(0, 40), color: style.color });
           }
         }
       }
@@ -212,15 +254,20 @@
       }
       const ths = [...table.querySelectorAll('thead th')];
       if (ths.length && ths.some((th) => !th.getAttribute('scope'))) add('LST-12', 'info', 'Header cells without scope.', table);
-      if (getComputedStyle(table).tableLayout !== 'fixed' && !table.closest('[data-dense-table]')) add('LST-04', 'warning', 'Table layout is not fixed.', table);
       const headRow = table.querySelector('thead tr');
+      // A table restyled as a list on narrow containers hides its header: table measurements do not apply [LST-10].
+      if (headRow && (!isVisible(headRow) || headRow.getBoundingClientRect().height <= 1 || getComputedStyle(headRow).display !== 'table-row')) continue;
+      if (getComputedStyle(table).tableLayout !== 'fixed' && !table.closest('[data-dense-table]')) add('LST-04', 'warning', 'Table layout is not fixed.', table);
       if (headRow) {
         const h = headRow.getBoundingClientRect().height;
         if (Math.abs(h - 44) > 1) add('LST-02', 'warning', `Header row ${Math.round(h)}px (expected 44px).`, headRow);
       }
       const rows = [...table.querySelectorAll('tbody tr')].filter(isVisible).slice(0, 20);
-      const odd = rows.filter((r) => Math.abs(r.getBoundingClientRect().height - 60) > 1.5);
-      if (odd.length) add('LST-02', 'warning', `${odd.length} body row(s) not 60px tall.`, odd[0], { heights: odd.map((r) => Math.round(r.getBoundingClientRect().height)) });
+      const heightOf = (r) => Math.round(r.getBoundingClientRect().height * 10) / 10;
+      const short = rows.filter((r) => heightOf(r) < 58.5);
+      const tall = rows.filter((r) => heightOf(r) > 61.5);
+      if (short.length) add('LST-02', 'warning', `${short.length} body row(s) under 60px.`, short[0], { heights: short.map(heightOf) });
+      if (tall.length) add('LST-02', 'info', `${tall.length} body row(s) over 60px (fine when a name or text wraps).`, tall[0], { heights: tall.map(heightOf) });
       const last = ths[ths.length - 1];
       const actionIndex = ths.findIndex((th) => ACTION_LABELS.test(th.textContent.trim()));
       if (actionIndex >= 0 && actionIndex !== ths.length - 1) add('LST-03', 'error', 'The actions column is not the last column.', ths[actionIndex]);
@@ -301,22 +348,32 @@
       }
       let closedAt = null;
       let animated = false;
-      const onStart = () => { animated = animated || closedAt !== null; };
+      // Only the overlay itself, its panel or its scrim count, and only for properties that make it leave.
+      const covers = (node) => node.parentElement === el && node.offsetWidth * node.offsetHeight >= (el.offsetWidth * el.offsetHeight) / 2;
+      const isPart = (node) => node === el || (node instanceof Element && (node.matches('[role="dialog"], [role="alertdialog"], [role="menu"], [data-overlay]') || covers(node)));
+      const isExit = (a) => {
+        if (!isPart(a.effect?.target) || a.effect.getComputedTiming().iterations === Infinity) return false;
+        const names = a.transitionProperty ? [a.transitionProperty]
+          : a.effect.getKeyframes().flatMap((k) => Object.keys(k)).map((n) => n.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+        return names.some((n) => EXIT_PROPERTIES.test(n));
+      };
+      const onStart = (event) => {
+        if (closedAt !== null && isPart(event.target) && (!event.propertyName || EXIT_PROPERTIES.test(event.propertyName))) animated = true;
+      };
       el.addEventListener('animationstart', onStart, true);
       el.addEventListener('transitionstart', onStart, true);
       const attrObserver = new MutationObserver(() => {
         if (closedAt === null && (el.getAttribute('data-state') === 'closed' || el.hidden || el.getAttribute('open') === null && el.tagName === 'DIALOG')) {
           closedAt = performance.now();
-          animated = animated || el.getAnimations({ subtree: true }).length > 0;
+          animated = animated || el.getAnimations({ subtree: true }).some(isExit);
         }
       });
       attrObserver.observe(el, { attributes: true });
       // CSS animations fire events, but WAAPI animations (element.animate) do not: sample every frame too.
-      // Call watchExit after the overlay has finished opening; looping animations inside it are ignored.
-      const finite = () => el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming?.().iterations !== Infinity);
+      // Call watchExit after the overlay has finished opening.
       let frame = requestAnimationFrame(function sample() {
         if (!el.isConnected) return;
-        if (finite().some((a) => a.playState === 'running')) {
+        if (el.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && isExit(a))) {
           animated = true;
           if (closedAt === null) closedAt = performance.now();
         }
@@ -369,7 +426,7 @@
   }
 
   global.crinevoProbe = {
-    version: '1.0.0',
+    version: '1.1.0',
     run,
     cls: () => ({ cls: Number(clsValue.toFixed(4)), shifts: shifts.slice() }),
     watchMutations,

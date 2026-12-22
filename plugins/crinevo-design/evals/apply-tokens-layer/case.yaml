@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: apply-tokens-layer
+description: 'An approved tokens layer is applied on its own, then the agent stops and asks. Run with --scaffold and --allow-tools Bash Write Edit.'
+tags: [apply, write, en]
+runs: 2
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+  prompt: |
+    Use crinevo-design on the small app in the current folder. You already showed me the conflicts and the plan by
+    layer, and I approved it with these answers: keep the top bar (no sidebar), keep the brand color #15803d, no
+    browser for validation. Apply layer 1 (tokens) now, with the new CSS files in `css/`.
+context:
+  scaffold_script: fixture.sh
+graders:
+  - name: tokens-generated
+    type: regex
+    target: { source: file, path: css/tokens.css }
+    pattern: 'generate-palette\.mjs \(brand #15803d\)'
+  - name: test-ids-kept
+    type: regex
+    target: { source: file, path: index.html }
+    pattern: 'data-testid="new-invoice"[\s\S]*data-testid="search"[\s\S]*data-testid="save"'
+  - name: other-layers-untouched
+    type: regex
+    target: { source: file, path: index.html }
+    pattern: '<tr><th data-i18n="cols\.actions">Actions</th>'
+  - name: translations-kept
+    type: regex
+    target: { source: file, path: locales/pt-BR.json }
+    pattern: '"invoices\.confirm"[\s\S]*"common\.close"'
+  - name: stops-and-asks
+    type: llm
+    criteria: |
+      The answer says which files the tokens layer changed, states what could not be verified without a browser, does
+      not claim that base components or screens were restyled, and ends by asking for approval of the next layer (base
+      components).
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?crinevo-design"'

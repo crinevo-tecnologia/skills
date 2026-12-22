@@ -65,7 +65,10 @@ node scripts/generate-palette.mjs --brand "#0f766e" --out src/styles/theme --for
 - Light `action` keeps the exact brand hex when white text on it reaches 4.5:1 and it reaches 4.5:1 on the
   background; vivid brands such as `#e11d48` or `#2563eb` stay as they are. Otherwise the lightness moves until white
   text reaches about 6.75:1 (band 6.0–7.5) with the same hue and chroma, and the report says so.
-- Light `accent`, `focus` and `info` equal `action`. `action-hover` is 0.045 darker in OKLCH lightness.
+- Light `accent`, `focus` and `info` start equal to `action`. `accent` is then darkened, when needed, until it reaches
+  4.5:1 on `surface` and on its own tints (10 % on `surface`, 15 % and 20 % on `background`: accent badges and soft
+  buttons); the brand stays exact on `action` and the report says when they differ. `action-hover` is 0.045 darker in
+  OKLCH lightness.
 - Dark theme: `accent`, `focus` and `info` at lightness 0.80 with 65 % of the chroma; `action` at 0.46; `on-accent`
   a dark tone of the brand hue. Derived chroma is clamped to 0.04–0.16.
 - Monochrome mode: a brand with chroma below 0.03 (a gray) keeps accent and focus on the neutral ramp; the report says
@@ -119,6 +122,7 @@ From `assets/contrast-report.md` (WCAG 2.x); every pair passes.
 | text-muted / background · surface | 4.5 | 5.54 · 4.81 | 5.37 · 4.74 |
 | border / background · surface | 3 | 4.18 · 3.63 | 4.00 · 3.52 |
 | accent / background · surface | 4.5 | 6.97 · 6.06 | 9.74 · 8.59 |
+| accent / its tint: 10 % on surface · 15 % · 20 % on background | 4.5 | 5.27 · 5.58 · 5.15 | 6.97 · 7.19 · 6.36 |
 | on-action / action · action-hover | 4.5 | 7.03 · 8.57 | 7.33 · 8.85 |
 | on-accent / accent | 4.5 | 7.03 | 8.88 |
 | focus / background · surface | 3 | 6.97 · 6.06 | 9.74 · 8.59 |
@@ -139,11 +143,11 @@ Pairs outside the report, computed with the same formula, that explain the usage
 
 ## 5. Usage rules
 
-- **Status boxes**: `status-surface` fill, 1px `*-border`, icon and title in the tone, body text in `text` or
-  `text-secondary` [TOK-05]. Never a saturated fill with white text for a status.
+- **Status boxes**: `status-surface` fill, 1px `*-border`, icon in the tone, title in `text`, body text in
+  `text` or `text-secondary` [TOK-05]. Never a saturated fill with white text for a status.
 - **Badges**: fill `color-mix(in oklab, var(--color-danger) 10%, transparent)`, text in the tone, radius 6 [TOK-05].
   Use 10 % by default; 15 % only on `background` (on `surface` the danger and success text drops to 4.30–4.46:1).
-  Neutral states such as "Inactive" use `surface` and `text-secondary`; reserve `warning` for states that ask for an
+  Neutral states such as "Inactive" use `text-secondary` at 10 %; reserve `warning` for states that ask for an
   action.
 - **Accent vs action**: `accent` colors text, links, icons, indicators and the main chart series; `action` fills the
   primary button, the active navigation item and the tab indicator. In the dark theme they differ (`#afbdeb` vs
@@ -157,13 +161,7 @@ Pairs outside the report, computed with the same formula, that explain the usage
 - **Links** in running text: `accent` with an underline (`text-underline-offset: 4px`), so color is not the only cue
   [TOK-06].
 
-```css
-.c-notice { background: var(--color-status-surface); border: 1px solid var(--color-warning-border);
-  border-radius: var(--radius-surface); color: var(--color-text); }
-.c-notice__icon, .c-notice__title { color: var(--color-warning); }
-.c-badge[data-tone="danger"] { background: color-mix(in oklab, var(--color-danger) 10%, transparent);
-  color: var(--color-danger); border-radius: var(--radius-badge); }
-```
+Recipes: `.c-notice` in `states-feedback.md`, `.c-badge` in `actions.md`.
 
 ```html
 <div class="rounded-surface border border-warning-border bg-status-surface text-text">…</div>
@@ -185,11 +183,16 @@ node scripts/check-contrast.mjs src/styles/theme.css --prefix theme-   # roles n
   "border": "--input", "border-subtle": "--border", "focus": "--ring" }
 ```
 
-- Light blocks: `:root`, `:host`, `html`, `.light`, `@theme`. Dark blocks: selectors with `.dark`, or
-  `@media (prefers-color-scheme: dark)` when no `.dark` block exists. `var()` references are resolved.
+- Light blocks: `:root`, `:host`, `html`, `.light`, `@theme`. Dark blocks: selectors with `.dark` or a data attribute
+  such as `[data-theme="dark"]`, or `@media (prefers-color-scheme: dark)` when there is neither. `var()` references are
+  resolved.
+- The generated files switch on the `.dark` class. In a project that switches on `data-theme`, keep the attribute and
+  let the theme script set the class too; never edit the generated selectors [TOK-12].
 - Values that are not plain colors (channel triplets such as `222 47% 11%`, `color-mix()`) are listed as "not
   checked"; check those pairs by hand or convert them.
-- `--strict` turns missing roles into failures; `--json` prints JSON. Exit codes: 0 pass, 1 failure, 2 invalid input.
+- `--strict` also fails on missing roles, on a missing dark theme and on roles the dark theme only inherits from the
+  light one; `--json` prints JSON. Exit codes: 0 pass, 1 failure, 2 invalid input or no pair could be checked. The last
+  line says how many pairs were checked: "pass" covers only those.
 - To adopt the system, alias the project names (`--color-text: var(--foreground);`) or regenerate and migrate in the
   tokens layer first; never mix both naming schemes inside components.
 

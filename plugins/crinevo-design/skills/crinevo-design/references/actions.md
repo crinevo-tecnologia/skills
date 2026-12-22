@@ -39,7 +39,7 @@ chevron) → label (verb + object, see content-writing.md).
 
 All sizes: `inline-flex`, centered, gap 8, weight 500, radius 8 (`--radius-control`), 1px border (transparent when the
 tone has none, so every tone has the same height), icon 16, color/background/border transition 200ms
-(`--duration-state`, `--ease-standard`).
+(`--duration-state`, `--ease-out`).
 
 **Variants and tones**
 
@@ -52,7 +52,7 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
 | outline · action | transparent, border and text `--color-accent` | bg `--color-action`, text `--color-on-action` |
 | outline · secondary | transparent, border `--color-border`, text `--color-text-secondary` | bg `--color-surface` |
 | ghost · action / secondary | transparent, text `--color-accent` / `--color-text-secondary` | bg `--color-surface` |
-| soft · action | bg accent at 10%, text `--color-accent` | 15% (pressed 20%) |
+| soft · action | bg accent at 10%, text `--color-accent`; on `--color-background` | 15% (pressed 20%) |
 | text | see Text button | underline |
 
 - **action** is the single primary; **secondary** is every other button beside it (Cancel, Export).
@@ -92,7 +92,7 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
 | Back / Voltar / Volver | ArrowLeft |
 | Cancel, Close / Cancelar, Fechar / Cancelar, Cerrar | X |
 | Confirm, Apply / Confirmar, Aplicar / Confirmar, Aplicar | Check |
-| Try again / Tentar novamente / Reintentar | RefreshCw |
+| Try again / Tentar novamente / Intentar de nuevo | RefreshCw |
 | Filters, More actions | Filter, EllipsisVertical |
 
 **CSS**
@@ -104,7 +104,7 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
   border: 1px solid transparent; border-radius: var(--radius-control);
   font: 500 0.875rem/1.25rem var(--font-sans); cursor: pointer;
   transition-property: color, background-color, border-color;
-  transition-duration: var(--duration-state); transition-timing-function: var(--ease-standard);
+  transition-duration: var(--duration-state); transition-timing-function: var(--ease-out);
 }
 .c-button > svg { width: 16px; height: 16px; flex-shrink: 0; }
 .c-button[data-size="xs"] { min-width: 44px; padding-inline: 10px; font-size: 0.75rem; line-height: 1rem; }
@@ -127,14 +127,15 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
 ```text
 base (md):
 inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-transparent px-4 py-2
-text-sm font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50
+text-sm font-medium transition-colors duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-50
 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0
-action:    bg-action text-on-action enabled:hover:bg-action-hover
-secondary: border-border bg-surface text-text enabled:hover:bg-border-subtle
-danger:    border-danger bg-status-surface text-danger enabled:hover:bg-surface
-outline:   border-accent bg-transparent text-accent enabled:hover:bg-action enabled:hover:text-on-action
-ghost:     bg-transparent text-accent enabled:hover:bg-surface
-soft:      bg-accent/10 text-accent enabled:hover:bg-accent/15 enabled:active:bg-accent/20
+action:    bg-action text-on-action not-aria-disabled:enabled:hover:bg-action-hover
+secondary: border-border bg-surface text-text not-aria-disabled:enabled:hover:bg-border-subtle
+danger:    border-danger bg-status-surface text-danger not-aria-disabled:enabled:hover:bg-surface
+outline:   border-accent bg-transparent text-accent not-aria-disabled:enabled:hover:bg-action
+           not-aria-disabled:enabled:hover:text-on-action
+ghost:     bg-transparent text-accent not-aria-disabled:enabled:hover:bg-surface
+soft:      bg-accent/10 text-accent not-aria-disabled:enabled:hover:bg-accent/15 not-aria-disabled:enabled:active:bg-accent/20
 busy icon: size-4 animate-spin (replaces the regular icon)
 ```
 
@@ -189,10 +190,10 @@ buttons below 768px [RSP-04].
 
 ```css
 .c-icon-button {
-  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: var(--radius-control); background: none;
   color: var(--color-text-secondary); cursor: pointer;
-  transition: color var(--duration-micro) var(--ease-standard), background-color var(--duration-micro) var(--ease-standard);
+  transition: color var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out);
 }
 .c-icon-button > svg { width: 20px; height: 20px; }
 .c-icon-button:is(:hover, [aria-expanded="true"]) { background: var(--color-surface); color: var(--color-text); }
@@ -226,11 +227,11 @@ buttons below 768px [RSP-04].
 | Text | 12px, 600, line-height 1.375 (snug) |
 | Padding (block / inline) | xs 2/6, sm 2/8 |
 | Radius | 6 (`--radius-badge`) or pill (9999px); always pill with 2/6 inside tables |
-| Background | the tone at 10% (accent, success, danger) or 15% (neutral, warning) |
+| Background | the tone at 10%; 15% only for badges that always sit on `--color-background` |
 | Text color | the tone; neutral uses `--color-text-secondary` |
 | Outline | transparent, 1px `--color-border`, text `--color-text-secondary` |
 
-- Set badge text at 12px 600, radius 6 or pill (pill inside tables), padding 2/6 or 2/8, tint 10–15% [BTN-10].
+- Set badge text at 12px 600, radius 6 or pill (pill inside tables), padding 2/6 or 2/8, tint 10% [BTN-10].
 - Map states consistently: active or healthy → success; inactive, archived, draft → neutral; warning only when the
   user must act (expiring, incomplete setup, limit reached); danger for failures; accent for informative markers
   ("Default", "New") [BTN-11].
@@ -239,25 +240,25 @@ buttons below 768px [RSP-04].
 
 ```css
 .c-badge {
-  --tone: var(--color-text-secondary); --tint: 15%;
+  --tone: var(--color-text-secondary);
   display: inline-flex; align-items: center; max-width: 100%; padding: 2px 6px;
   border-radius: var(--radius-badge); color: var(--tone);
-  background: color-mix(in oklab, var(--tone) var(--tint), transparent);
+  background: color-mix(in oklab, var(--tone) 10%, transparent);
   font-size: 0.75rem; font-weight: 600; line-height: 1.375; overflow-wrap: anywhere;
 }
 .c-badge[data-size="sm"] { padding-inline: 8px; }
 .c-badge[data-shape="pill"], .c-listing__table .c-badge { border-radius: 9999px; padding-inline: 6px; }
-.c-badge[data-tone="accent"] { --tone: var(--color-accent); --tint: 10%; }
-.c-badge[data-tone="success"] { --tone: var(--color-success); --tint: 10%; }
+.c-badge[data-tone="accent"] { --tone: var(--color-accent); }
+.c-badge[data-tone="success"] { --tone: var(--color-success); }
 .c-badge[data-tone="warning"] { --tone: var(--color-warning); }
-.c-badge[data-tone="danger"] { --tone: var(--color-danger); --tint: 10%; }
+.c-badge[data-tone="danger"] { --tone: var(--color-danger); }
 .c-badge[data-variant="outline"] { background: transparent; border: 1px solid var(--color-border); }
 ```
 
 ```html
 <span class="inline-flex max-w-full items-center rounded-full bg-success/10 px-1.5 py-0.5 text-xs leading-snug
   font-semibold text-success">Active</span>
-<!-- neutral: bg-text-secondary/15 text-text-secondary · warning: bg-warning/15 text-warning · rounded-badge outside tables -->
+<!-- neutral: bg-text-secondary/10 text-text-secondary · warning: bg-warning/10 text-warning · rounded-badge outside tables -->
 ```
 
 ## Cards
@@ -327,7 +328,7 @@ collection go in a listing, not in a grid of cards, unless the content is visual
 |---|---|---|
 | BTN-08 | A control disabled for a non-obvious reason stays focusable (`aria-disabled="true"`) and exposes the reason through `aria-describedby`; no `title` | S: every `aria-describedby` on a disabled control resolves to non-empty text; 0 `title` attributes on controls |
 | BTN-09 | Icon-only buttons are 44×44, radius 8, icon 20, with an `aria-label` and a tooltip with the same text | S: buttons without text have `aria-label`; B: box 44×44, tooltip on hover and focus |
-| BTN-10 | Badges use 12px 600, radius 6 or pill (pill inside tables), padding 2/6 or 2/8, background tinted at 10–15% | B: computed font-size 12, weight 600; in `td` border-radius ≥ 9999px |
+| BTN-10 | Badges use 12px 600, radius 6 or pill (pill inside tables), padding 2/6 or 2/8, background tinted at 10% (15% only on the page background) | B: computed font-size 12, weight 600; in `td` border-radius ≥ 9999px |
 | BTN-11 | Inactive, archived and draft states are neutral; warning only when the user must act | M: every warning badge names something the user can do |
 | BTN-12 | Cards use radius 12, 1px border-subtle, padding 16/20/24/32; the footer has a top border and padding-top 16 | B: computed radius 12, padding ∈ {16, 20, 24, 32} |
 | BTN-13 | Shortcut hints use `<kbd>` with the symbol `aria-hidden` and a spoken key name in `.sr-only` | S: each `kbd` contains an `.sr-only` name |

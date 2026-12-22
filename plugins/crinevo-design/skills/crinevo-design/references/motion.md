@@ -39,8 +39,8 @@ transition or animation; charts and counters are detailed in [data-viz.md](data-
 | `--ease-reveal` | `cubic-bezier(0.22, 0.61, 0.36, 1)` | `ease-reveal` | landing reveal only |
 | easeOutCubic (JS) | `1 - (1 - t) ** 3` | — | counters |
 
-- Use only the durations above; the landing adds 650 and 800ms for its reveal [MOT-01]. Delays (400ms tooltip, 700ms
-  refresh indicator) and the two loops in section 7 are not durations.
+- Use only the durations above; the landing adds 650 and 800ms for its reveal and 900ms for its charts [MOT-01].
+  Delays (400ms tooltip, 700ms refresh indicator) and the two loops in section 7 are not durations.
 - Use only the easings above [MOT-02]. In Tailwind, durations are bare numbers: `duration-150`, `duration-250`.
 
 ## 2. What may animate
@@ -65,29 +65,13 @@ transition or animation; charts and counters are detailed in [data-viz.md](data-
 
 - Animate both directions for every way of closing: `Esc`, outside click, X, "Back", after submit [OVL-04].
 - On close: set `data-state="closed"`, make the panel `inert`, move focus back to the trigger, play the exit, then
-  unmount on `animationend` [OVL-05], [MOT-08]. Reopening during the exit cancels it and removes `inert`.
+  unmount when it ends [OVL-05], [MOT-08]. Reopening during the exit cancels it and removes `inert`.
 - Use CSS keyframe animations (not transitions) for overlays: headless libraries such as Radix keep the element
   mounted while a keyframe animation plays. Use individual `scale`/`translate` properties when the panel is already
   positioned with `transform`.
 
-```css
-@keyframes c-pop-in { from { opacity: 0; scale: 0.95; } }
-@keyframes c-pop-out { to { opacity: 0; scale: 0.95; } }
-.c-dialog[data-state="open"] { animation: c-pop-in var(--duration-micro) var(--ease-out); }
-.c-dialog[data-state="closed"] { animation: c-pop-out var(--duration-micro) var(--ease-out) forwards; }
-```
-
-```js
-function closeOverlay(panel, trigger, unmount) {
-  panel.dataset.state = 'closed';
-  panel.inert = true;                        // no clicks or focus while it leaves
-  trigger?.focus({ preventScroll: true });   // focus is back before the exit ends
-  let done = false;
-  const finish = () => { if (!done) { done = true; unmount(); } };
-  panel.addEventListener('animationend', (e) => { if (e.target === panel) finish(); });
-  setTimeout(finish, 300);                   // safety net: longest exit (250ms) + 50ms
-}
-```
+CSS and keyframes: [overlays.md](overlays.md) §3 and §4. The close sequence: `overlay.js` in
+[implementation-css.md](implementation-css.md) §7. With Tailwind:
 
 ```html
 <div role="dialog" class="data-[state=open]:animate-[c-pop-in_150ms_var(--ease-out)]
@@ -107,23 +91,7 @@ function closeOverlay(panel, trigger, unmount) {
   wrapper is already animating, or anything under reduced motion [MOT-09]. Measure an inner element with
   `display: flow-root` so child margins are inside the measured height; set `overflow: hidden` only while animating.
 
-```js
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let last = -1, lastWidth = -1, anim = null;
-new ResizeObserver(() => {
-  const h = inner.offsetHeight, w = inner.offsetWidth;
-  const from = anim?.playState === 'running' ? outer.getBoundingClientRect().height : last;
-  const skip = last < 0 || w !== lastWidth || reduce.matches || Math.abs(from - h) < 1;
-  last = h; lastWidth = w;
-  anim?.cancel();
-  if (skip) return;
-  outer.style.overflow = 'hidden';
-  anim = outer.animate([{ height: `${from}px` }, { height: `${h}px` }],
-    { duration: 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-  anim.onfinish = anim.oncancel = () => { outer.style.overflow = ''; };
-}).observe(inner);
-```
-
+`heightTransition()` in [implementation-css.md](implementation-css.md) §8 implements all of this.
 The same wrapper smooths any in-place content swap: period selectors, filters inside a card, paginated panels.
 
 ## 5. Disclosure and chevrons
@@ -235,10 +203,11 @@ for (const row of list.querySelectorAll('[data-key]')) {
 
 ## 11. Reduced motion
 
-- CSS: `base.css` sets every animation and transition to 1ms, one iteration, and `scroll-behavior: auto` under
+- CSS: `base.css` sets every animation and transition (`::backdrop` and `::details-content` included) to 1ms, one
+  iteration, and `scroll-behavior: auto` under
   `prefers-reduced-motion: reduce` [MOT-05]. Components may add `motion-reduce:transition-none` or
-  `motion-reduce:animate-none`, but not on an overlay whose unmount waits for `animationend` unless the code has the
-  fallback timer from section 3.
+  `motion-reduce:animate-none`, but not on an overlay whose unmount waits for `animationend` unless the code
+  checks `getAnimations()`, as `overlay.js` does.
 - JavaScript: the CSS rule does not reach `element.animate()`, `requestAnimationFrame` loops or `scrollTo`. Check the
   media query before each animation and listen for changes; jump counters and charts to their final values, scroll with
   `behavior: 'instant'`, show revealed content at once.

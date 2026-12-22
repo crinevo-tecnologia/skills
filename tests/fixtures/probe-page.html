@@ -3,7 +3,10 @@
      crinevoProbe.run(). Every defect below is planted on purpose; the expected findings are:
      A11Y-03 (no lang, no skip link), RSP-02 (overflow), BTN-02 (36px button), A11Y-04 (unnamed icon button),
      TIP-02 (title hint), TYP-02 (10px text), TOK-03 (low contrast), LST-12 (no caption), LST-03 (actions not last),
-     LST-02 (48px rows), LST-04 (auto layout), MOT-01 (400ms loop), LAY-05 (28px/700 page title). The "Good" section must add no findings. -->
+     LST-02 (48px rows), LST-04 (auto layout), MOT-01 (400ms loop), LAY-05 (28px/700 page title), RSP-02 again (wide
+     content inside a scroll area) and TOK-03 again (text faded by its parent). The "Good" section must add no findings.
+     Overlay exits: watchExit('#no-exit') while the button removes it must return exitAnimated: false, even with the
+     button hovered; watchExit('#with-exit') must return true. -->
 <html>
 <head>
   <meta charset="utf-8">
@@ -20,6 +23,16 @@
     @keyframes wobble { to { transform: translateX(4px); } }
     table { border-collapse: collapse; margin-top: 16px; }
     td, th { padding: 0 12px; height: 48px; }
+    .scroller { width: 300px; height: 40px; overflow: auto; }
+    .wide-inside { width: 900px; height: 8px; background: #edeef1; }
+    .faded { opacity: 0.3; }
+    .overlay { padding: 16px; border: 1px solid #787b87; }
+    .overlay button { min-height: 44px; transition: background-color 200ms; }
+    .overlay button:hover { background: #c9cddb; }
+    #with-exit[data-state="closed"] { animation: leave 250ms ease-out forwards; }
+    @keyframes leave { to { opacity: 0; } }
+    .as-list, .as-list tbody, .as-list tr, .as-list td { display: block; }
+    .as-list thead { display: none; }
     .good button { min-height: 44px; min-width: 44px; padding: 0 16px; }
     .good table { table-layout: fixed; width: 600px; }
     .good thead tr { height: 44px; }
@@ -39,6 +52,8 @@
       <p class="tiny">Tiny text that nobody can read comfortably.</p>
       <p class="faint">Low contrast text on a light background.</p>
       <span class="spin">Moving</span>
+      <div class="scroller"><div class="wide-inside"></div></div>
+      <div class="faded"><p>Text faded by its parent.</p></div>
       <table>
         <thead><tr><th>Name</th><th>Actions</th><th>Status</th></tr></thead>
         <tbody><tr><td>Project Alpha</td><td>…</td><td>Active</td></tr></tbody>
@@ -46,6 +61,12 @@
     </section>
     <section class="good">
       <h2>Good</h2>
+      <a href="#home" style="display: inline-flex; min-width: 44px; min-height: 44px"><img alt="Acme" width="44" height="44" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="></a>
+      <table class="as-list">
+        <caption>Projects as a list</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
+        <tbody><tr><td>Project Gamma</td><td>None</td></tr></tbody>
+      </table>
       <button type="button">Create project</button>
       <table>
         <caption>Projects</caption>
@@ -53,6 +74,8 @@
         <tbody><tr><td>Project Beta</td><td>Active</td><td><button type="button" aria-label="Actions for Project Beta">⋮</button></td></tr></tbody>
       </table>
     </section>
+    <div id="no-exit" class="overlay" role="dialog" aria-label="Without exit"><button type="button" onclick="this.parentElement.remove()">Close now</button></div>
+    <div id="with-exit" class="overlay" role="dialog" aria-label="With exit"><button type="button" onclick="const o = this.parentElement; o.dataset.state = 'closed'; o.onanimationend = () => o.remove()">Close with exit</button></div>
   </main>
 </body>
 </html>

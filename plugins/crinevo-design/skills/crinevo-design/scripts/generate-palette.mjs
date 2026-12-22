@@ -19,8 +19,8 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { contrast, hexToOklch, oklchToHex, parseColor, rgbToHex, round2 } from './color.mjs';
+import { composite, contrast, hexToOklch, oklchToHex, parseColor, rgbToHex, round2 } from './color.mjs';
+import { isMain } from './is-main.mjs';
 
 export const DEFAULT_BRAND = { L: 0.467, C: 0.104, H: 272 };
 export const DEFAULT_NEUTRAL_HUE = 264;
@@ -35,7 +35,10 @@ export const ROLES = [
   'overlay', 'overlay-stacked',
 ];
 
-/** Contrast pairs checked in both themes: [foreground, background, minimum, role to adjust]. */
+/**
+ * Contrast pairs checked in both themes: [foreground, background, minimum, role to adjust, tint].
+ * With a tint, the text sits on that share of its own color over the background (accent badges, soft buttons).
+ */
 export const PAIRS = [
   ['text', 'background', 4.5, 'text'],
   ['text', 'surface', 4.5, 'text'],
@@ -47,6 +50,9 @@ export const PAIRS = [
   ['border', 'surface', 3, 'border'],
   ['accent', 'background', 4.5, 'accent'],
   ['accent', 'surface', 4.5, 'accent'],
+  ['accent', 'surface', 4.5, 'accent', 0.1],
+  ['accent', 'background', 4.5, 'accent', 0.15],
+  ['accent', 'background', 4.5, 'accent', 0.2],
   ['on-action', 'action', 4.5, 'action'],
   ['on-action', 'action-hover', 4.5, 'action-hover'],
   ['on-accent', 'accent', 4.5, 'on-accent'],
@@ -61,6 +67,15 @@ export const PAIRS = [
   ['success', 'background', 4.5, 'success'],
   ['success', 'status-surface', 4.5, 'success'],
 ];
+
+export const pairName = ([fg, bg, , , tint]) => (tint ? `${fg} / its ${tint * 100}% tint on ${bg}` : `${fg} / ${bg}`);
+
+/** Contrast ratio of a pair, given a function that returns the CSS color of a role. */
+export function pairRatio([fg, bg, , , tint], colorOf) {
+  const front = parseColor(colorOf(fg));
+  const back = parseColor(colorOf(bg));
+  return contrast(front, tint ? composite({ rgb: front.rgb, alpha: tint }, back) : back);
+}
 
 const STATUS_HUES = { warning: 46, danger: 25, success: 154 };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -191,9 +206,9 @@ export function resolveTheme(specs, theme) {
   };
   for (let pass = 0; pass < 80; pass += 1) {
     let changed = false;
-    for (const [fg, bg, min, adjust] of PAIRS) {
-      const ratio = contrast(specToHex(working[fg]), specToHex(working[bg]));
-      if (ratio >= min) continue;
+    for (const pair of PAIRS) {
+      const [, , min, adjust] = pair;
+      if (pairRatio(pair, (role) => specToHex(working[role])) >= min) continue;
       const spec = working[adjust];
       if (spec.L === undefined) {
         if (!spec.hex) continue;
@@ -206,16 +221,21 @@ export function resolveTheme(specs, theme) {
     if (!changed) break;
   }
   const colors = Object.fromEntries(ROLES.map((role) => [role, specToHex(working[role])]));
-  const results = PAIRS.map(([fg, bg, min]) => {
-    const ratio = contrast(colors[fg], colors[bg]);
-    return { pair: `${fg} / ${bg}`, ratio: round2(ratio), min, pass: ratio >= min };
+  const results = PAIRS.map((pair) => {
+    const ratio = pairRatio(pair, (role) => colors[role]);
+    return { pair: pairName(pair), ratio: round2(ratio), min: pair[2], pass: ratio >= pair[2] };
   });
   return { colors, results, failures: results.filter((r) => !r.pass) };
 }
 
 export function buildPalette(options = {}) {
   const { light, dark, meta } = derivePalette(options);
-  return { meta, light: resolveTheme(light, 'light'), dark: resolveTheme(dark, 'dark') };
+  const palette = { meta, light: resolveTheme(light, 'light'), dark: resolveTheme(dark, 'dark') };
+  const { accent, action } = palette.light.colors;
+  if (accent !== action) {
+    meta.warnings.push(`The light accent (${accent}) is darker than the action color (${action}): accent text also sits on its own tint (badges, soft buttons) and must reach 4.5:1 there.`);
+  }
+  return palette;
 }
 
 // ---------- Output ----------
@@ -242,8 +262,8 @@ const SCALES = [
     ['--duration-data', '700ms'], ['--duration-counter', '680ms'], ['--stagger', '60ms'],
   ]],
   ['Layers', [
-    ['--z-header', '40'], ['--z-drawer', '200'], ['--z-overlay', '250'], ['--z-modal', '251'], ['--z-popover', '260'],
-    ['--z-tooltip', '270'], ['--z-confirm', '280'], ['--z-toast', '290'], ['--z-hint', '300'], ['--z-skip-link', '500'],
+    ['--z-header', '40'], ['--z-drawer', '200'], ['--z-overlay', '250'], ['--z-modal', '251'], ['--z-confirm', '255'],
+    ['--z-popover', '260'], ['--z-tooltip', '270'], ['--z-toast', '290'], ['--z-hint', '300'], ['--z-skip-link', '500'],
   ]],
   ['Layout', [
     ['--shell-header', '56px'], ['--shell-footer', '44px'], ['--shell-sidebar', '320px'],
@@ -419,4 +439,4 @@ function main() {
   if (palette.light.failures.length || palette.dark.failures.length) process.exit(1);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+if (isMain(import.meta.url)) main();

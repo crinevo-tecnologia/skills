@@ -12,7 +12,6 @@
       "name": "crinevo-design",
       "source": "./plugins/crinevo-design",
       "description": "Opinionated, measurable design system for web interfaces: create screens and project skeletons, audit UIs against verifiable rules and restyle them in layers.",
-      "version": "1.0.0",
       "category": "design",
       "tags": ["design-system", "ui", "ux", "accessibility", "css", "tailwind", "audit"]
     }

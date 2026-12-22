@@ -69,7 +69,7 @@ building or auditing any chart (hand-written SVG or any chart library) or metric
 .c-chart__bar { transform-box: fill-box; transform-origin: bottom; scale: 1 0; }
 .c-chart[data-revealed] .c-chart__line:not(.c-chart__line--compare) { stroke-dashoffset: 0; transition: stroke-dashoffset var(--duration-data) var(--ease-out); }
 .c-chart[data-revealed] .c-chart__bar { scale: 1 1; transition: scale var(--duration-data) var(--ease-out); }
-.c-chart[data-revealed] [data-series="2"] { transition-delay: 90ms; }
+.c-chart[data-revealed] :is(.c-chart__line, .c-chart__bar)[data-series="2"][data-series] { transition-delay: 90ms; }
 ```
 
 A dashed comparison line cannot use the dash-offset draw (and has no `pathLength`); reveal it with
@@ -122,7 +122,7 @@ function revealOnce(chart, { threshold = 0.55, delay = 180 } = {}) {
 | Value | 30/36, 600, `text`, `tabular-nums`, letter-spacing −0.025em, 8px below the label |
 | Context line | 12/16, `text-secondary`, 4px below the value |
 | Progress bar | 6px track `surface`, `rounded-full`, fill `accent` (`scale` 0 → value, 250ms), 12px below the value |
-| Row of cards | each card spans 2 rows of a `grid-template-rows: subgrid` grid so labels and values align |
+| Row of cards | each card spans 3 rows (label, value, context) of a `grid-template-rows: subgrid` grid so they align; context line and progress bar share the third; 2 rows when no card in the row has one |
 | Linked value | the value is a link with a ≥ 44px target and the accessible name "{label}: {value}" |
 | No value | "—" in `text-secondary`, no animation |
 
@@ -130,18 +130,20 @@ function revealOnce(chart, { threshold = 0.55, delay = 180 } = {}) {
 notice [STA-05]; empty: "—".
 
 ```css
-.c-kpi { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; padding: 16px;
+.c-kpi { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; padding: 16px;
   border: 1px solid var(--color-border-subtle); border-radius: var(--radius-surface); background: var(--color-background); }
 .c-kpi__label { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--color-text-secondary); }
 .c-kpi__value { margin-top: 8px; font-size: 1.875rem; line-height: 2.25rem; font-weight: 600;
   letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.c-kpi__context { margin-top: 4px; font-size: 0.75rem; line-height: 1rem; color: var(--color-text-secondary); }
 ```
 
 ```html
-<article class="row-span-2 grid grid-rows-subgrid gap-y-0 rounded-surface border border-border-subtle bg-background p-4">
+<article class="row-span-3 grid grid-rows-subgrid gap-y-0 rounded-surface border border-border-subtle bg-background p-4">
   <div class="flex items-center gap-1.5"><h3 class="text-sm font-medium text-text-secondary">Open tasks</h3>…</div>
   <p class="mt-2 text-3xl font-semibold tracking-tight text-text tabular-nums">
     <span aria-hidden="true">1,284</span><span class="sr-only">Open tasks: 1,284</span></p>
+  <div class="mt-1 text-xs text-text-secondary">12 more than last week</div>
 </article>
 ```
 

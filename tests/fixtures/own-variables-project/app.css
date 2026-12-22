@@ -1,0 +1,7 @@
+/* A project with its own look, but no design instructions and no --color-* tokens. */
+:root { --brand: #15803d; --bg: #ffffff; --fg: #333333; --line: #dddddd; }
+[data-theme="dark"] { --bg: #111111; --fg: #eeeeee; --line: #333333; }
+#add { padding: 8px; }
+.badge { color: #f59e0b; }
+.badge.paid { color: #22c55e; }
+.modal { background: rgba(0, 0, 0, 0.6); mask: url(#fade); }

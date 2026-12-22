@@ -1,0 +1,8 @@
+:root { --brand: #15803d; --bg: #ffffff; --fg: #333333; --line: #dddddd; }
+[data-theme="dark"] { --bg: #111111; --fg: #eeeeee; --line: #333333; }
+body { margin: 0; font-family: Roboto, sans-serif; font-size: 13px; background: var(--bg); color: var(--fg); }
+.topbar { display: flex; gap: 12px; padding: 8px; border-bottom: 1px solid var(--line); }
+.btn { background: var(--brand); color: #fff; border: 0; border-radius: 4px; height: 32px; padding: 0 10px; }
+.tbl { width: 100%; border-collapse: collapse; } .tbl td, .tbl th { border-bottom: 1px solid var(--line); padding: 4px; }
+.badge { font-size: 10px; color: #f59e0b; } .badge.paid { color: #22c55e; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); } .modal form { background: var(--bg); width: 300px; margin: 80px auto; padding: 10px; }

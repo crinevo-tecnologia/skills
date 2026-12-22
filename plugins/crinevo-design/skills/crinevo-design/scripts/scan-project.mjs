@@ -9,7 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.next', '.nuxt', '.svelte-kit', '.astro', '.output', 'dist', 'build', 'out', 'coverage',
@@ -115,6 +115,23 @@ function scanInstructions(files, root) {
   return out.sort((a, b) => b.designMentions - a.designMentions);
 }
 
+const COLOR_VALUE = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklch|oklab|lab|lch|color-mix)\(.*|\d+(?:\.\d+)?(?:deg)?\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%)$/i;
+
+/** Splits a stylesheet into its custom properties and the values of its regular declarations. */
+function readStylesheet(text, ext) {
+  let css = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, 'url()');
+  if (ext === '.scss' || ext === '.sass' || ext === '.less') css = css.replace(/(^|\s)\/\/.*$/gm, '$1');
+  if (ext === '.sass') css = css.replace(/\n/g, ';\n');
+  const variables = new Set();
+  const values = [];
+  // A declaration ends at ";" or "}"; "a:hover #id {" does not, so selectors are never read as values.
+  for (const [, name, value] of css.matchAll(/([$@\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
+    if (!/^(?:--|[$@])/.test(name)) values.push(value);
+    else if (COLOR_VALUE.test(value.trim())) variables.add(name);
+  }
+  return { colorVariables: variables.size, values: values.join('\n') };
+}
+
 function scanStyles(files, root) {
   const tokenFiles = [];
   const rawColorFiles = [];
@@ -135,7 +152,13 @@ function scanStyles(files, root) {
     if (!CODE_EXT.has(ext)) continue;
     const text = readSmall(file);
     if (!text) continue;
-    if (/@theme\b/.test(text) || /--color-[\w-]+\s*:/.test(text)) {
+    const isStylesheet = /^\.(css|scss|sass|less)$/.test(ext);
+    const sheet = isStylesheet ? readStylesheet(text, ext) : null;
+    const isTokenFile = /@theme\b/.test(text) || /--color-[\w-]+\s*:/.test(text);
+    if (!isTokenFile && sheet?.colorVariables >= 3) {
+      tokenFiles.push({ path: rel, kind: 'own color variables', colorVariables: sheet.colorVariables });
+    }
+    if (isTokenFile) {
       const props = text.match(/--[\w-]+\s*:/g) ?? [];
       const roles = ROLE_NAMES.filter((r) => new RegExp(`--color-${r}\\s*:`).test(text));
       tokenFiles.push({ path: rel, kind: /@theme\b/.test(text) ? 'tailwind @theme' : 'css custom properties', customProperties: props.length, designSystemRoles: `${roles.length}/${ROLE_NAMES.length}` });
@@ -152,9 +175,10 @@ function scanStyles(files, root) {
       if (fam && !fam.startsWith('var(') && !/inherit|initial/.test(fam)) fonts.add(fam);
     }
     for (const m of text.matchAll(/fonts\.googleapis\.com\/css2?\?family=([^&"']+)/g)) fonts.add(`Google Fonts: ${decodeURIComponent(m[1])}`);
-    const isThemeFile = /(theme|tokens?|globals?|variables|palette)\.(css|scss)$/.test(rel) || /@theme\b/.test(text);
-    if (!isThemeFile && ext !== '.css') {
-      const literals = (text.match(literal) ?? []).length;
+    // Theme files are where raw colors belong; elsewhere, declaring a variable is not a use.
+    const isThemeFile = isStylesheet && /(theme|tokens?|variables|palette)(\.\w+)?\.\w+$/.test(rel);
+    if (!isThemeFile) {
+      const literals = ((sheet ? sheet.values : text).match(literal) ?? []).length;
       const classes = (text.match(paletteClass) ?? []).length;
       if (literals + classes > 0) rawColorFiles.push({ path: rel, literals, paletteClasses: classes });
     }
@@ -198,11 +222,14 @@ export function scanProject(dir, { maxFiles = 20000 } = {}) {
   const languages = scanLanguages(files, root);
   const designInstructions = instructions.filter((i) => i.designMentions >= 3);
   const bestTokens = styles.tokenFiles.find((t) => t.designSystemRoles && parseInt(t.designSystemRoles, 10) >= 15);
-  const hasDesignSystem = styles.tokenFiles.length > 0 || styles.uiComponentDirs.length > 0;
+  const hasDesignSystem = styles.tokenFiles.some((t) => t.kind !== 'own color variables') || styles.uiComponentDirs.length > 0;
+  const hasOwnLook = styles.tokenFiles.length > 0 || styles.rawColors.total >= 10;
   let precedence;
   if (bestTokens) precedence = 'Project already uses this design system\'s roles: apply the rules directly.';
   else if (designInstructions.length || hasDesignSystem) {
     precedence = 'Project has its own design instructions or design system: without an explicit request, follow the project and apply only non-conflicting rules (accessibility, states, writing, motion); with an explicit request, the skill wins on visual and layout only and every conflict must be listed.';
+  } else if (hasOwnLook) {
+    precedence = 'No design instructions, but the project already defines its own colors: ask the user whether to follow the existing look or apply the skill in full.';
   } else precedence = 'No design instructions or design system found: the skill applies in full.';
   return {
     root: basename(root),
@@ -227,7 +254,7 @@ function toMarkdown(r) {
   for (const i of r.instructions) lines.push(`- ${i.path} — ${i.designMentions} design mentions, ${i.lines} lines`);
   lines.push('', '## Tokens and theming');
   if (!r.tokenFiles.length) lines.push('- No token files found.');
-  for (const t of r.tokenFiles) lines.push(`- ${t.path} (${t.kind}${t.customProperties ? `, ${t.customProperties} custom properties` : ''}${t.designSystemRoles ? `, roles ${t.designSystemRoles}` : ''})`);
+  for (const t of r.tokenFiles) lines.push(`- ${t.path} (${t.kind}${t.customProperties ? `, ${t.customProperties} custom properties` : ''}${t.colorVariables ? `, ${t.colorVariables} colors` : ''}${t.designSystemRoles ? `, roles ${t.designSystemRoles}` : ''})`);
   for (const s of r.themeSignals) lines.push(`- ${s}`);
   lines.push('', '## UI components', r.uiComponentDirs.length ? r.uiComponentDirs.map((d) => `- ${d}`).join('\n') : '- No shared UI component folder found.');
   lines.push('', '## Fonts', r.fonts.length ? r.fonts.map((f) => `- ${f}`).join('\n') : '- Not detected.');
@@ -261,4 +288,4 @@ function main() {
   process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : toMarkdown(report));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+if (isMain(import.meta.url)) main();

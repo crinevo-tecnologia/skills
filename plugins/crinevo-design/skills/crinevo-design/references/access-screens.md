@@ -75,7 +75,7 @@ creating or auditing any screen a person sees before being signed in.
   row at 24px with negative block margins (`min-height: 44px; margin-block: -10px`).
 - Show/hide password: a button inside the field's end with visible text "Show" / "Hide" (pt-BR "Mostrar" /
   "Ocultar", es "Mostrar" / "Ocultar") and Eye / EyeOff 16; 44px target; `aria-controls` the input; the visible
-  text is the name (no `aria-pressed`, since the label changes); the input keeps 112px of end padding so text never
+  text starts the name (no `aria-pressed`, since the label changes); the input keeps 112px of end padding so text never
   runs under it. Focus stays on the button.
 - Submit: 48px, full width, filled, icon + verb + object. While submitting: LoaderCircle spinning in place of the icon,
   gerund label with "…" ("Signing in…"), `disabled` and `aria-busy="true"` [ACC-02, BTN-07].
