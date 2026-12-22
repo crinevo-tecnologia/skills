@@ -199,7 +199,8 @@ shows spinner + gerund, close paths blocked) [OVL-15] · dirty (discard flow) ·
 ## 5. Destructive confirmation
 
 Template [OVL-09]: title = verb + object + "?" · description = consequence (what is lost, what stays) + "This
-action can't be undone." (only when true) · Cancel (secondary, X) + the same verb in danger (Trash2) [BTN-06].
+action can't be undone." (only when true) · Cancel (secondary, X) + the same verb and object in
+danger (Trash2): "Delete project", never "Delete" alone [TXT-01, BTN-06].
 
 | Part | en | pt-BR | es |
 |---|---|---|---|

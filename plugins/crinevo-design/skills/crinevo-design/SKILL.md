@@ -104,7 +104,8 @@ often broken:
   again" [STA-06, STA-07]. Nothing flickers or jumps [STA-08, STA-09].
 - Durations 150/200/250/700ms (counters 680ms); reduced motion turns every animation off [MOT-01, MOT-05].
 - Labels are verb + object, sentence case, short: "Create project" / "Criar projeto", never "New project" /
-  "Novo projeto"; no "successfully" / "com sucesso"; tooltips instead of long text [TXT-01–TXT-05].
+  "Novo projeto"; the button of a destructive confirmation repeats the object ("Delete project" / "Excluir projeto",
+  never "Delete" / "Excluir" alone); no "successfully" / "com sucesso"; tooltips instead of long text [TXT-01–TXT-05].
 
 ## Reference map
 

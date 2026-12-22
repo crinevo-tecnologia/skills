@@ -49,6 +49,8 @@ If you used 1.0.0: regenerate the palette when it came from a brand color. If yo
 - One head script for theme and sidebar mode, kept in `implementation-css.md`.
 - References no longer define the same class twice, and contradicting values were aligned.
 - `check-contrast.mjs` exits with 2 when no pair could be checked.
+- The button of a destructive confirmation always repeats the object ("Delete project"); the overlay template allowed a
+  bare "Delete".
 
 ### Added
 - Plain CSS and JavaScript recipes for what every project had to improvise: menu placement and keyboard, tooltips, toasts,
