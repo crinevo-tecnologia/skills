@@ -66,3 +66,20 @@ test('check-contrast reads dark themes set by a data attribute', () => {
   assert.equal(result.status, 1);
   assert.match(result.stdout, /## dark/);
 });
+
+test('check-screen finds a recipe that was left out and lists what must animate [MOT-12]', () => {
+  const page = (styles) => css('page.html', `<style>${styles}</style>\n<input class="c-input">\n<script>panel.hidden = true;</script>`);
+  const partial = run(SKILL, 'check-screen.mjs', page('.c-input[type="search"] { padding: 0; }'));
+  assert.equal(partial.status, 1);
+  assert.match(partial.stdout, /- \.c-input /);
+  const whole = run(LINK, 'check-screen.mjs', page('.c-input { height: 48px; }'));
+  assert.equal(whole.status, 0, whole.stdout);
+  assert.match(whole.stdout, /hidden: <script>panel\.hidden = true/);
+  assert.equal(run(SKILL, 'check-screen.mjs', join(dir, 'missing.html')).status, 2);
+});
+
+test('the ready-made components are the recipes of the references', () => {
+  const script = fileURLToPath(new URL('../.github/scripts/build-components.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});

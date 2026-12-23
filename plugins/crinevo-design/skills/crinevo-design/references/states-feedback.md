@@ -66,14 +66,19 @@ TriangleAlert (error), LockKeyhole (blocked), CloudOff (connection), Info (read-
 
 **Notice** (inline, above the content it concerns): radius 12, 1px tone border, `--color-status-surface`, padding
 16, gap 12, icon 20 offset 2 from the top, title 14px/600 line-height 1.375, message 14px line-height 1.625 4
-below, action 12 below the message, or at the end when the notice is at least 576px wide (container query).
+below, action 12 below the message, or at the end when the notice is at least 576px wide (container query). A notice that comes or
+goes on a loaded screen opens and closes with `reveal()`; a panel that replaces rows sits in their `heightTransition()` [MOT-12].
 Icon in the tone color; title and message in `--color-text`. Danger notices use `role="alert"`, others `status`.
 
 ```css
 .c-notice { display: flex; gap: 12px; padding: 16px; font-size: 0.875rem; border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-surface); background: var(--color-status-surface); color: var(--color-text); }
-.c-notice[data-tone="danger"] { border-color: var(--color-danger-border); } /* warning, info: same pattern */
+.c-notice[data-tone="danger"] { border-color: var(--color-danger-border); }
+.c-notice[data-tone="warning"] { border-color: var(--color-warning-border); }
+.c-notice[data-tone="info"] { border-color: var(--color-info-border); }
 .c-notice[data-tone="danger"] .c-notice__icon { color: var(--color-danger); }
+.c-notice[data-tone="warning"] .c-notice__icon { color: var(--color-warning); }
+.c-notice[data-tone="info"] .c-notice__icon { color: var(--color-info); }
 .c-notice__icon { flex: none; width: 20px; height: 20px; margin-top: 2px; }
 .c-notice__title { margin: 0; font-weight: 600; line-height: 1.375; }
 .c-notice__message { margin: 4px 0 0; line-height: 1.625; }

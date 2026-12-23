@@ -19,6 +19,8 @@ Read it before writing the first `.c-*` recipe or when one of these patterns is 
 
 ## 1. Files, load order and regeneration
 
+- `assets/components.css` and `assets/components.js`: every recipe of the references, ready to copy whole, after the two
+  below; how, also for a single HTML file: [component-parts.md](component-parts.md) §1.
 - `assets/tokens.css`: color roles (light in `:root, .light`, dark in `.dark`, OS fallback in
   `@media (prefers-color-scheme: dark)`) and all scales; regenerate, never edit. `assets/base.css`: box sizing,
   body, the single focus style, links, selection, `.sr-only`, `.skip-link`, `.num`, global reduced motion.
@@ -91,7 +93,7 @@ waiting for CSS [TOK-07] [LAY-07].
 ```
 
 - No font files at hand (no network, no license decision)? The fallback stack is ready to use: leave SKL-02 open in the
-  report. ES modules need a server, even a local one: they do not load from `file://`.
+  report. From `file://`, an inline `<script type="module">` runs, but `import` of another file and `<script type="module" src>` do not.
 - Inter for the interface (400/500/600; 700 only for highlights), Sora for display (650/750, landing headings)
   [TYP-03]. Both use the SIL OFL 1.1: self-host them with the license text; the skill bundles no font files.
 - `tokens.css` builds `--font-sans`/`--font-display` from `--font-inter`/`--font-sora` plus fallback stacks.
@@ -195,18 +197,21 @@ const unlock = () => { if (--locks === 0) delete scroller().dataset.scrollLocked
 export function overlay(panel, { scrim = null, below = document.getElementById('app'), dismissible = true, beforeClose = () => true } = {}) {
   const parts = scrim ? [scrim, panel] : [panel];
   let trigger = null, current = below;
+  const expand = (on) => { if (trigger?.matches('[aria-expanded]:not([aria-haspopup="menu"])')) trigger.setAttribute('aria-expanded', on); };
   // Pass the button: Safari does not focus it on click. under: another layer to make inert, when it varies.
   function open(from = document.activeElement, under = below) {
     trigger = from === document.body ? null : from; current = under; if (panel.hidden) lock();
     for (const el of parts) { el.hidden = false; el.inert = false; el.dataset.state = 'open'; }
-    current.inert = true;
+    current.inert = true; expand(true);
     (panel.querySelector('[data-autofocus]') ?? panel).focus();
   }
-  function close() {
+  function close({ instant = false } = {}) { // instant: the window grew past the width where the drawer exists
     if (panel.dataset.state !== 'open') return;
     for (const el of parts) { el.dataset.state = 'closed'; el.inert = true; }
-    current.inert = false;
-    (trigger?.isConnected ? trigger : document.querySelector('main'))?.focus({ preventScroll: true }); // [MOT-08]
+    current.inert = false; expand(false);
+    const usable = trigger?.isConnected && trigger.getClientRects().length && !trigger.closest('[inert]');
+    (usable ? trigger : current.querySelector('main') ?? current).focus({ preventScroll: true }); // [MOT-08]
+    if (instant) for (const el of parts) el.getAnimations().forEach((animation) => animation.finish());
     const exits = parts.flatMap((el) => el.getAnimations()).map((animation) => animation.finished);
     Promise.allSettled(exits).then(() => {
       if (panel.hidden || panel.dataset.state !== 'closed') return; // reopened during the exit
@@ -216,6 +221,7 @@ export function overlay(panel, { scrim = null, below = document.getElementById('
   }
   const requestClose = () => { if (panel.dataset.busy !== 'true' && beforeClose()) close(); };
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); requestClose(); } });
+  scrim?.addEventListener('mousedown', (e) => e.preventDefault()); // focus stays in the panel, so Esc keeps working
   scrim?.addEventListener('click', () => { if (dismissible) requestClose(); });
   return { open, requestClose, close }; // close() skips busy and beforeClose: after saving or discarding
 }
@@ -233,29 +239,38 @@ main { scrollbar-gutter: stable; }
 - Sheet and dialog bodies use `overscroll-behavior: contain` so the page does not scroll at their ends.
 
 `overlay()` is for modal layers. **Menus, popovers and tooltips** are not modal: they float in `body` (a listing frame would clip them) and stay inside the viewport.
-A table creates each row menu on its first click:
+Rows share one menu: `menu(tbody, list, { selector: '[aria-haspopup="menu"]', fill: (trigger, list) => … })`.
 
 ```js
 // floating.js: place(), menus [MNU-01..04] and tooltips [TIP-01]. CSS: overlays.md §9 to §11.
-export function place(el, anchor, { offset = 4, align = 'end' } = {}) {
+export function place(el, anchor, { offset = 4, align = 'end', side = 'block' } = {}) {
   const a = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, edge = 8;
+  if (side === 'right') { el.style.left = `${a.right + offset}px`; el.style.top = `${Math.max(edge, a.top + (a.height - h) / 2)}px`; return; }
   const below = a.bottom + offset + h + edge <= innerHeight || a.top < h + offset + edge;
   const x = align === 'end' ? a.right - w : align === 'center' ? a.left + (a.width - w) / 2 : a.left;
   el.style.left = `${Math.max(edge, Math.min(x, innerWidth - w - edge))}px`;
   el.style.top = `${below ? a.bottom + offset : a.top - offset - h}px`;
 }
-export function menu(trigger, list) {
+export function menu(root, list, { selector = null, fill = () => {}, ...position } = {}) { // position: options of place() · root: the button, or with selector what holds the buttons
+  let trigger = selector ? null : root;
   const items = () => [...list.querySelectorAll('[role^="menuitem"]')];
   const move = (i) => { const all = items(); all[(i + all.length) % all.length]?.focus(); };
   function set(open, refocus = true) {
-    if (open === (list.dataset.state === 'open')) return;
+    if (!trigger || open === (list.dataset.state === 'open')) return;
     trigger.setAttribute('aria-expanded', open); list.dataset.state = open ? 'open' : 'closed';
-    if (open) { list.hidden = false; list.inert = false; place(list, trigger); move(0); return; }
+    if (open) { fill(trigger, list); list.hidden = false; list.inert = false; place(list, trigger, position); move(0); return; }
     list.inert = true; if (refocus) trigger.focus({ preventScroll: true });
     Promise.allSettled(list.getAnimations().map((a) => a.finished)).then(() => { if (list.dataset.state === 'closed') list.hidden = true; });
   }
-  trigger.addEventListener('click', () => set(list.dataset.state !== 'open'));
-  trigger.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); set(true); } });
+  const press = (e, toggle) => {
+    const next = selector ? e.target.closest(selector) : root;
+    if (!next || !root.contains(next)) return;
+    e.preventDefault();
+    if (next === trigger && list.dataset.state === 'open') { if (toggle) set(false); return; }
+    set(false, false); trigger = next; set(true);
+  };
+  root.addEventListener('click', (e) => press(e, true));
+  root.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') press(e, false); });
   list.addEventListener('keydown', (e) => {
     const i = items().indexOf(document.activeElement);
     const go = { ArrowDown: () => move(i + 1), ArrowUp: () => move(i - 1), Home: () => move(0), End: () => move(-1), Escape: () => set(false), Tab: () => set(false) }[e.key];
@@ -266,13 +281,19 @@ export function menu(trigger, list) {
     }
   });
   list.addEventListener('click', (e) => { if (e.target.closest('[role^="menuitem"]:not([aria-disabled="true"])')) set(false); });
-  addEventListener('pointerdown', (e) => { if (!list.contains(e.target) && !trigger.contains(e.target)) set(false, false); });
+  addEventListener('pointerdown', (e) => { if (!list.contains(e.target) && !trigger?.contains(e.target)) set(false, false); });
   document.addEventListener('scroll', (e) => { if (!list.contains(e.target)) set(false, false); }, true);
 }
 export function tooltips(tip) { // one <div class="c-tooltip" role="tooltip" hidden> for every [data-tooltip]
   let timer;
-  const show = (el, wait) => { clearTimeout(timer); timer = setTimeout(() => { tip.textContent = el.dataset.tooltip; tip.hidden = false; place(tip, el, { offset: 8, align: 'center' }); }, wait); };
-  const hide = () => { clearTimeout(timer); tip.hidden = true; };
+  const compact = (el) => 'tooltipCompact' in el.dataset; // sidebar items: only while it is compact, to the right, at once
+  const cut = (el) => [el, ...el.querySelectorAll('*')].some((node) => node.clientWidth > 1 && node.scrollWidth > node.clientWidth + 1);
+  const repeated = (el) => !compact(el) && el.innerText?.trim() === el.dataset.tooltip && !cut(el); // the whole label is already on screen
+  const show = (el, wait) => { clearTimeout(timer); if (repeated(el)) return hide(); if (compact(el) && (document.documentElement.dataset.sidebar !== 'compact' || !el.closest('.c-sidebar'))) return hide(); timer = setTimeout(() => { tip.textContent = el.dataset.tooltip; tip.hidden = false; tip.dataset.state = 'open'; place(tip, el, { offset: 8, align: 'center', side: compact(el) ? 'right' : 'block' }); }, compact(el) ? 0 : wait); };
+  const hide = () => {
+    clearTimeout(timer); if (tip.hidden || tip.dataset.state === 'closed') return;
+    tip.dataset.state = 'closed'; Promise.allSettled(tip.getAnimations().map((a) => a.finished)).then(() => { if (tip.dataset.state === 'closed') tip.hidden = true; });
+  };
   document.addEventListener('pointerover', (e) => { const el = e.target.closest?.('[data-tooltip]'); if (el) show(el, 400); else if (!tip.contains(e.target)) hide(); });
   document.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tooltip]'); if (el?.matches(':focus-visible')) show(el, 0); else hide(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
@@ -282,11 +303,11 @@ export function tooltips(tip) { // one <div class="c-tooltip" role="tooltip" hid
 
 ## 8. Height animation
 
-**Disclosure:** `grid-template-rows` 0fr ↔ 1fr, recipe in [motion.md](motion.md) §5 [MOT-03]. Toggle the panel's
-`data-state` and `inert` and the trigger's `aria-expanded` together; focus stays on the trigger.
-`grid-template-rows` interpolates in Chromium, Firefox and Safari releases since 2022.
+**A region appears or disappears** (filters, dependent fields, errors, submenus): `.c-collapse` and `reveal()` in
+[motion.md](motion.md) §5 [MOT-03] [MOT-12]. **Items of a group change** (chips, tags, files): `flip()`, §9 there.
 
-**Content swap: height through the Web Animations API** (tabs, filters, pages) [MOT-04]. The wrapper animates
+**Content is swapped or resized** (tabs, rows after a filter or page, the body of a dialog) [MOT-04] [MOT-12]:
+`<div id="box"><div id="content">…</div></div>` and `heightTransition(box, content)`. The wrapper animates
 from the old height to the new one; the first measurement, width changes and reduced motion switch instantly.
 `content` uses `display: flow-root` so child margins count; new content fades in with `c-fade-in` at 150 ms.
 
@@ -294,17 +315,19 @@ from the old height to the new one; the first measurement, width changes and red
 // height-transition.js [MOT-04] [MOT-05] [MOT-06]
 export function heightTransition(box, content) {
   const css = getComputedStyle(document.documentElement);
-  const duration = parseFloat(css.getPropertyValue('--duration-layout')) || 250;
+  const time = css.getPropertyValue('--duration-layout').trim(); // minifiers turn 250ms into .25s
+  const duration = parseFloat(time) * (time.endsWith('ms') ? 1 : 1000) || 250;
   const easing = css.getPropertyValue('--ease-emphasized').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   let height = -1, width = -1, current = null;
   const observer = new ResizeObserver(() => {
     const next = content.offsetHeight, nextWidth = content.offsetWidth;
     const from = current?.playState === 'running' ? box.getBoundingClientRect().height : height;
-    const instant = height < 0 || nextWidth !== width || reduce.matches || Math.abs(from - next) < 1;
+    const nested = content.getAnimations({ subtree: true }).some((a) => a.transitionProperty === 'grid-template-rows' || a.id === 'height');
+    const instant = nested || height < 0 || nextWidth !== width || reduce.matches || Math.abs(from - next) < 1;
     height = next; width = nextWidth; if (instant) return;
-    current?.cancel(); box.style.overflow = 'hidden';
-    const animation = box.animate([{ height: `${from}px` }, { height: `${next}px` }], { duration, easing });
+    current?.cancel(); box.style.overflow = 'clip'; box.style.overflowClipMargin = '5px';
+    const animation = box.animate([{ height: `${from}px` }, { height: `${next}px` }], { duration, easing, id: 'height' });
     current = animation;
     animation.onfinish = animation.oncancel = () => { if (current === animation) box.style.overflow = ''; };
   });

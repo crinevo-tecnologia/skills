@@ -4,6 +4,7 @@ description: A new project gets foundations first (tokens, theme script, shell) 
 tags: [create, skeleton, en]
 runs: 2
 max_turns: 20
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 

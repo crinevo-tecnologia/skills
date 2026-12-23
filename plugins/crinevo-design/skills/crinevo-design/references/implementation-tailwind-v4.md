@@ -127,7 +127,8 @@ scroll lock, height animation) live in implementation-css.md.
 | Motion | `motion-safe:` (only without reduced motion), `motion-reduce:` |
 | Container | `@container`, `@container/list`, `@min-[640px]:`, `@min-[480px]/list:`, `@max-[767px]:` |
 
-Disclosure, 250 ms, chevron 180° in 200 ms [MOT-03] (toggle `data-state`, `aria-expanded` and `inert` together):
+Any region that opens and closes (disclosure, active filters, dependent fields, notices), 250 ms, chevron 180° in 200 ms
+[MOT-03] [MOT-12]. Toggle `data-state`, `aria-expanded` and `inert` together, never `hidden` or `{open && …}`:
 
 ```html
 <div class="group" data-state="closed">
@@ -135,7 +136,7 @@ Disclosure, 250 ms, chevron 180° in 200 ms [MOT-03] (toggle `data-state`, `aria
     <svg aria-hidden="true" class="size-4 transition-[rotate] duration-200 ease-standard group-data-[state=open]:rotate-180">…</svg></button>
   <div id="details" inert class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-250
        ease-standard group-data-[state=open]:grid-rows-[1fr] group-data-[state=open]:opacity-100">
-    <div class="min-h-0 overflow-hidden"><div class="pt-3">…</div></div>
+    <div class="min-h-0 min-w-0 overflow-clip [overflow-clip-margin:5px]"><div class="pt-3">…</div></div>
   </div>
 </div>
 ```

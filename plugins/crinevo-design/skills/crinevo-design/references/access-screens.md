@@ -50,7 +50,7 @@ creating or auditing any screen a person sees before being signed in.
 .c-auth-card { width: 100%; max-width: 512px; margin-inline: auto; padding-block: 12px; }
 .c-auth-card__content { max-width: 400px; margin-inline: auto; }
 .c-auth-card__icon { display: block; width: 24px; height: 24px; margin-bottom: 16px; color: var(--color-accent); }
-.c-auth-card__body { display: grid; gap: 20px; margin-top: 24px; }
+.c-auth-card__body { display: flex; flex-direction: column; gap: 20px; --collapse-gap: 20px; margin-top: 24px; }
 .c-auth-card__footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle);
   font-size: 0.875rem; text-align: center; color: var(--color-text-secondary); }
 .c-auth-card h1 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; line-height: 2rem; font-weight: 650; }
@@ -98,12 +98,12 @@ creating or auditing any screen a person sees before being signed in.
 ## Feedback
 
 - Submit-level errors (wrong credentials, service unavailable) appear in an alert at the top of the card body:
-  `role="alert"`, `tabindex="-1"`, focused after the failed submit [ACC-03]. Technical failures use the danger tone;
+  `role="alert"`, `tabindex="-1"`, opened with `reveal()` [MOT-12] and focused after the failed submit [ACC-03]. Technical failures use the danger tone;
   business rules (suspended account, expired invitation) use the warning tone with cause and solution and no "Try
   again" [STA-06, STA-07]. Field errors stay under their fields [FRM-04].
 - Wrong credentials never say which field is wrong: "Email or password incorrect" (pt-BR "E-mail ou senha
   incorretos", es "Correo o contraseña incorrectos") + "Check both and try again."
-- Success replaces the card's content with a new title and message; focus moves to the new `h1` (`tabindex="-1"`)
+- Success, and each step of a flow, replaces the card's content inside a `heightTransition()` [MOT-12] with a new title and message; focus moves to the new `h1` (`tabindex="-1"`)
   [ACC-05].
 - Sign-in goes straight to the app; sign-up continues to the verification code, and a correct code to the app. Success
   cards are for steps that end there, such as recovery.

@@ -4,6 +4,7 @@ description: The request does not name the skill, so the run without the plugin 
 tags: [create, listing, baseline, en]
 runs: 2
 max_turns: 15
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 

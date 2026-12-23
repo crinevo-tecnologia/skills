@@ -134,7 +134,7 @@ Driven by the component's container, not by the viewport:
 
 - No hover-only affordances: anything revealed on hover is also visible on `:focus-within` and always visible under
   `@media (hover: none)`; row action menus are always visible [RSP-07].
-- Hover-only styling (color changes, underlines) goes inside `@media (hover: hover)` in plain CSS.
+- Hover only repeats, with color or underline, what is already visible; a color that stays after a tap is acceptable.
 - Targets ≥ 44×44px [BTN-02]; tooltips also open on focus and never hold information needed to finish a task.
 - Every drag interaction has a single-pointer alternative (buttons, menus).
 - Editable fields use 16px text, which also prevents automatic zoom on mobile browsers [FRM-02].

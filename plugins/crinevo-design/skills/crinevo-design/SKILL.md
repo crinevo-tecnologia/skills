@@ -13,7 +13,7 @@ license: Apache-2.0
 compatibility: Works in any agent that reads Agent Skills. Scripts need Node.js 18+. Browser validation is optional.
 metadata:
   author: Crinevo Tecnologia
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Crinevo Design
@@ -58,6 +58,15 @@ Follow [references/workflows.md](references/workflows.md). In short:
 
 The full set, with criteria, is in [references/checklist.md](references/checklist.md). These are the ones most
 often broken:
+
+**Nothing changes abruptly — no exceptions [MOT-12]**
+- Whatever a user action shows, hides, adds, removes, swaps or resizes animates in **both directions**, with everything it
+  pushes: active filters applied and cleared, selection bar, sections that expand, fields that depend on an option,
+  errors and notices, table rows, a dialog that changes size, chips, sheets, menus, tooltips, toasts.
+- Never toggle `hidden`, `display`, `innerHTML` or conditional rendering without the exit. Each kind of change has a ready
+  recipe in [motion.md](references/motion.md) §0: read it for every interactive screen.
+- Before delivering, with or without a browser, go through every control, list what it changes on screen and confirm the
+  animation in and out. This rule never becomes a `deviation`.
 
 **Color and tokens**
 - Screens use semantic tokens only; no raw colors outside theme files [TOK-01]. Light, dark and system themes,
@@ -113,6 +122,7 @@ Read only what the task needs.
 
 | Task | Read |
 |---|---|
+| Any screen in plain CSS and JavaScript, or a single HTML file | [component-parts.md](references/component-parts.md): what to copy whole instead of retyping |
 | Any task | [workflows.md](references/workflows.md), then [checklist.md](references/checklist.md) at the end |
 | Colors, brand palette, contrast | [color-system.md](references/color-system.md), [tokens.md](references/tokens.md) |
 | Type, spacing, radii, shadows, layers, sizes | [tokens.md](references/tokens.md) |
@@ -123,7 +133,7 @@ Read only what the task needs.
 | Tables, filters, search, pagination | [listings.md](references/listings.md) |
 | Sheets, dialogs, confirmations, menus, tooltips, toasts | [overlays.md](references/overlays.md) |
 | Loading, empty, error, permission, business rules | [states-feedback.md](references/states-feedback.md) |
-| Animations, tabs, expand/collapse | [motion.md](references/motion.md) |
+| Any screen that reacts to the user: filters, options, expand/collapse, tabs, lists | [motion.md](references/motion.md) |
 | Charts, KPIs, counters | [data-viz.md](references/data-viz.md) |
 | Labels, messages, dates, i18n | [content-writing.md](references/content-writing.md) |
 | WCAG 2.2 AA details | [accessibility.md](references/accessibility.md) |
@@ -143,13 +153,16 @@ All scripts are read-only unless an output folder is given, need Node.js 18+ and
 | [scripts/scan-project.mjs](scripts/scan-project.mjs) `<dir> [--json]` | Stack, design instructions, tokens, UI folder, raw colors, fonts, languages, precedence hint |
 | [scripts/generate-palette.mjs](scripts/generate-palette.mjs) `[--brand <hex>] [--out <dir>]` | Light and dark roles from a brand color; writes `tokens.css`, `theme.tailwind.css`, `palette.json`, `contrast-report.md`; exits 1 if any pair fails |
 | [scripts/check-contrast.mjs](scripts/check-contrast.mjs) `<file.css> [--map roles.json]` | Checks every contrast pair of an existing theme; exits 2 when it could check none |
-| [scripts/layout-probe.js](scripts/layout-probe.js) | Injected into a browser: overflow, targets, text size, contrast, CLS, tables, motion, mutations, overlay exits |
+| [scripts/check-screen.mjs](scripts/check-screen.mjs) `<file or folder>` | Without a browser: fails on `c-*` classes that no stylesheet defines; lists the lines that show, hide or remove something, for the motion inventory |
+| [scripts/layout-probe.js](scripts/layout-probe.js) | Injected into a browser: overflow, targets, text size, contrast, CLS, tables, motion, abrupt changes, mutations, overlay exits |
 
 ## Assets
 
 - [assets/tokens.css](assets/tokens.css) and [assets/theme.tailwind.css](assets/theme.tailwind.css) — the
   default palette and scales (regenerate with the palette script instead of editing colors by hand).
 - [assets/base.css](assets/base.css) — base layer: body, focus ring, links, selection, skip link, reduced motion.
+- [assets/components.css](assets/components.css) and [assets/components.js](assets/components.js) — every plain CSS and
+  JavaScript recipe of the references, tested together. Copy them whole; do not retype them.
 - [assets/palette.json](assets/palette.json) and [assets/contrast-report.md](assets/contrast-report.md) — default
   values and their contrast ratios.
 - [assets/audit-report-template.md](assets/audit-report-template.md) — the structure of every audit report.

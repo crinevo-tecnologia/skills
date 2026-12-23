@@ -18,8 +18,8 @@ and permission-locked forms. Read it before you build or audit an editor, a sett
 
 ## Field anatomy
 
-Order: label → control → help, warning or error, 8px apart (`display: grid; gap: 8px; align-content: start`, so
-fields side by side stay aligned at the top when one of them shows a message).
+Order: label → control → help, warning or error, 8px apart, in a flex column: a grid would keep the
+gap of a closed message. Fields side by side stay aligned at the top when one of them shows a message.
 
 | Part | Value |
 |---|---|
@@ -43,12 +43,20 @@ fields side by side stay aligned at the top when one of them shows a message).
 <div class="c-field">
   <label class="c-field__label" for="project-name">Name<span class="c-field__required" aria-hidden="true">*</span></label>
   <input class="c-input" id="project-name" name="name" required aria-invalid="true" aria-describedby="project-name-error">
-  <p class="c-field__error" id="project-name-error" role="alert">Use up to 80 characters.</p>
+  <div class="c-collapse" data-state="open"><div>
+    <p class="c-field__error" id="project-name-error" role="alert">Use up to 80 characters.</p></div></div>
 </div>
 ```
 
+- Help, warning and error open and close with `reveal()`, so the fields below glide [MOT-12]: write the message, open it;
+  when the value becomes valid, close it and empty the text after the exit.
+- **Fields that depend on an option** (delivery method, "Other", a switch) live in a `.c-collapse` that is a child of
+  `.c-form__section`, between two `.c-form__grid`, never inside a grid [MOT-03]. `inert` keeps the closed ones out of the tab order; also disable them
+  (`<fieldset disabled>`) so they are neither validated nor submitted. Two options with different fields: one region each,
+  the old one closes while the new one opens. Repeated groups (line items, contacts) enter and leave with `flip()`.
+
 ```css
-.c-field { display: grid; gap: 8px; align-content: start; }
+.c-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; --collapse-gap: 8px; }
 .c-field__label { display: inline-flex; align-items: center; min-height: 24px; font-size: 0.875rem; font-weight: 500; line-height: 1.375; }
 .c-field__required { margin-left: 4px; color: var(--color-danger); }
 .c-field__help { margin: 0; font-size: 0.75rem; line-height: 1.625; color: var(--color-text-secondary); }
@@ -70,8 +78,8 @@ fields side by side stay aligned at the top when one of them shows a message).
   actions close the form on the right, secondary first, primary last, gap 8 [BTN-03].
 
 ```css
-.c-form { container: form / inline-size; display: grid; gap: 24px; }
-.c-form__section { display: grid; gap: 16px; }
+.c-form { container: form / inline-size; display: flex; flex-direction: column; gap: 24px; --collapse-gap: 24px; }
+.c-form__section { display: flex; flex-direction: column; gap: 16px; min-width: 0; --collapse-gap: 16px; }
 .c-form__grid { display: grid; gap: 16px; align-items: start; }
 @container form (min-width: 640px) {
   .c-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -80,12 +88,12 @@ fields side by side stay aligned at the top when one of them shows a message).
 ```
 
 ```html
-<form class="@container/form grid gap-6">
-  <section class="grid gap-4">
+<form class="@container/form flex flex-col gap-6">
+  <section class="flex min-w-0 flex-col gap-4">
     <h2 class="text-base font-semibold">Details</h2>
     <div class="grid items-start gap-4 @min-[640px]/form:grid-cols-2">
-      <div class="grid content-start gap-2">…</div>
-      <div class="grid content-start gap-2 @min-[640px]/form:col-span-2">…</div>
+      <div class="flex min-w-0 flex-col gap-2">…</div>
+      <div class="flex min-w-0 flex-col gap-2 @min-[640px]/form:col-span-2">…</div>
     </div>
   </section>
 </form>

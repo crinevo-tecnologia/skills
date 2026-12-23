@@ -2,6 +2,47 @@
 
 All notable changes to this plugin are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-23
+
+### Added
+- **MOT-12, not negotiable: nothing changes abruptly.** Whatever a user action shows, hides, adds, removes, swaps or resizes
+  animates in both directions, with everything it pushes: active filters applied and cleared, selection bar, fields that
+  depend on an option, errors and notices, table rows, the size of a dialog, chips. It opens the non-negotiable rules of
+  `SKILL.md`, never accepts a deviation, and every screen now ends with an inventory of what each control changes.
+- One recipe per kind of change: `.c-collapse` with `reveal()` for regions, `heightTransition()` for swapped or resized
+  content, `flip()` for items that join, leave or move.
+- `crinevoProbe.watchMotion()` runs an action and reports what jumped, appeared or vanished without an animation.
+- `assets/components.css` and `assets/components.js`: every plain CSS and JavaScript recipe, together and tested as a set, to
+  copy whole instead of retyping. CI checks that they match the references.
+- `references/component-parts.md`: sidebar brand and account, compact labels, navigation drawer, footer, search clear button,
+  pagination, "Sort by", KPI row, skeleton lines, line items, form section titles, `sidebarToggle()`, items of the narrow list, header panel with `popover()` and `toast()`, which were described
+  without code.
+- `scripts/check-screen.mjs`: without a browser, fails when a `c-*` class has no rule and lists the lines that show, hide or
+  remove something.
+- `crinevoProbe.run()` reports what a closed region still occupies.
+- KPI cards that open or filter: the whole card is the target, so the focus ring no longer touches the text.
+
+### Changed
+- `.c-disclosure__panel` is now `.c-collapse`, used by every region that opens and closes.
+- `.c-field`, `.c-form` and `.c-form__section` are flex columns: in a grid, a closed message or region kept its gap, and
+  fields sat 24px apart instead of 16. Dependent fields go between two `.c-form__grid`, never inside one.
+- `menu()` can serve every row of a table with one menu and takes the options of `place()`; `overlay()` updates
+  `aria-expanded`; `revealOnce()` accepts `onShow`; tooltips that repeat the visible text stay closed.
+- Counters fade out at 0 (`data-empty`); notices have the warning and info tones; the name of a sort button starts with its
+  visible text.
+- Rows of KPI cards use 1, 2 or 4 columns, so four cards never leave one alone on a line.
+- Apply mode: each approval covers one layer; classes that the new palette would break are swapped in the tokens layer.
+- "Filters (N)" reserves its width, and "Clear filters" stays beside the chips.
+
+### Fixed
+- Tooltips left without their fade; toasts had no enter and exit in the recipe.
+- KPI cards moved 7px when the numbers replaced the skeleton; icons of chips and text buttons had no size; a closed notice left
+  its gap in sheets and sign-in cards.
+- Overlays: a click on the backdrop no longer takes the focus away, which stopped Esc; on closing, focus never goes to a
+  hidden or inert element.
+- `flip()` no longer shows again an item that already left, and keeps what was typed in the fields of a leaving item.
+- `heightTransition()` read `.25s` (a minified `250ms`) as 0.25ms, and fought with a region opening inside it.
+
 ## [1.1.0] — 2026-12-22
 
 If you used 1.0.0: regenerate the palette when it came from a brand color. If you copied the app shell, add

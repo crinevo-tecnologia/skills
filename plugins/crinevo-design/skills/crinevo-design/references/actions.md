@@ -88,9 +88,10 @@ tone has none, so every tone has the same height), icon 16, color/background/bor
 | Verb (en / pt-BR / es) | Icon |
 |---|---|
 | Create, Add / Criar, Adicionar / Crear, Agregar | Plus |
-| Edit / Editar / Editar | Pencil |
+| Change, Edit / Alterar, Editar / Cambiar, Editar | Pencil |
 | Save / Salvar / Guardar | Save |
 | Delete, Discard changes / Excluir, Descartar alterações / Eliminar, Descartar cambios | Trash2 |
+| Remove, unlink / Remover / Quitar | CircleMinus |
 | Back / Voltar / Volver | ArrowLeft |
 | Cancel, Close / Cancelar, Fechar / Cancelar, Cerrar | X |
 | Confirm, Apply / Confirmar, Aplicar / Confirmar, Aplicar | Check |
@@ -187,6 +188,7 @@ card actions. Links inside running text are plain `<a>` elements (base.css), not
   font: 500 0.875rem/1.25rem var(--font-sans); text-underline-offset: 4px; cursor: pointer;
 }
 .c-action-link:hover:not(:disabled) { text-decoration: underline; }
+.c-action-link > svg { flex-shrink: 0; width: 16px; height: 16px; }
 .c-action-link:focus-visible { outline-offset: 4px; }
 .c-action-link[data-tone="danger"] { color: var(--color-danger); }
 .c-action-link:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -218,7 +220,7 @@ buttons below 768px [RSP-04].
   position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: var(--radius-control); background: none;
   color: var(--color-text-secondary); cursor: pointer;
-  transition: color var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out);
+  transition: color var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out), opacity var(--duration-micro) var(--ease-out);
 }
 .c-icon-button > svg { width: 20px; height: 20px; }
 .c-icon-button:is(:hover, [aria-expanded="true"]) { background: var(--color-surface); color: var(--color-text); }

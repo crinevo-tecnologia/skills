@@ -1,23 +1,45 @@
 # Motion
 
-Duration and easing tokens, the properties that may animate, and the exact motion of overlays, tabs, disclosures, the
-sidebar, live lists and timed feedback, with reduced motion in CSS and JavaScript. Read it before adding any
-transition or animation; charts and counters are detailed in [data-viz.md](data-viz.md).
+The rule that no change on screen is abrupt, with the recipe for each kind of change; duration and easing tokens, the
+properties that may animate, and the exact motion of overlays, tabs, disclosures, the sidebar, lists and timed feedback,
+with reduced motion. Read it for every screen that reacts to the user; charts and counters: [data-viz.md](data-viz.md).
 
 ## Contents
 
+0. Nothing changes abruptly
 1. Tokens
 2. What may animate
 3. Overlays: enter and exit
 4. Tabs and content transitions
-5. Disclosure and chevrons
+5. Regions that open and close
 6. Sidebar and drawer
 7. Small transitions and loops
 8. Anti-flicker timings
-9. Live lists
+9. Lists: items added, removed or moved
 10. Stagger and reveal
 11. Reduced motion
 12. New rules in this file
+
+## 0. Nothing changes abruptly
+
+**Not negotiable [MOT-12].** Whatever the user's action shows, hides, adds, removes, swaps or resizes animates in **both
+directions**, and so does everything it pushes. This rule never gets a `deviation` in the checklist.
+
+| What the user causes | Recipe |
+|---|---|
+| A region appears or disappears in the page, a sheet or a dialog: active filters, selection bar, fields that depend on an option, notice, field error, help, "Show values", submenu | `.c-collapse` + `reveal()` (§5) |
+| Content is swapped, or its box grows or shrinks: tabs, steps, table rows after a filter or page, empty state, a dialog whose content changes | `heightTransition()` around it + fade (§4) |
+| Items join, leave or move in a group: filter chips, tags, files, line items, toasts | `flip()` (§9) |
+| A layer opens or closes: sheet, dialog, drawer, menu, popover, tooltip, toast | enter and exit (§3) |
+
+- Forbidden for these changes, alone: `hidden`, `display: none`, `innerHTML`, `replaceChildren()`, `remove()`, and
+  `{condition && <Region />}`. They cut the exit and make the neighbors jump. The region stays mounted, or is removed only
+  after its exit ends.
+- "Clear", "Remove", "Cancel" and "Back" are half of the rule: check the way out as well as the way in.
+- **Inventory before delivering:** list every control of the screen and what it shows, hides or resizes, and name the
+  recipe of each. One without a recipe is a defect. With a browser, `crinevoProbe.watchMotion()` measures it.
+- Table columns that come or go because the sidebar changed the width fade ([listings.md](listings.md) has the rule).
+- Exempt: first paint, window resize, scrolling, an icon replaced by another of the same size (spinner, sort arrow), text the user is typing, and everything under reduced motion [MOT-05].
 
 ## 1. Tokens
 
@@ -62,6 +84,7 @@ transition or animation; charts and counters are detailed in [data-viz.md](data-
 | Popover, select list | fade + scale 0.95 → 1 from the trigger side | the reverse | 150ms · ease-out | none |
 | Menu | fade + scale 0.95 → 1 from the trigger side | fade | 150ms · ease-out | none |
 | Tooltip | fade, after a 400ms delay on hover or focus | fade | 150ms · ease-out | none |
+| Toast | fade + `translateY(-8px)` → 0 | the reverse; the others move up with `flip()` | 200ms · ease-out | none |
 
 - Animate both directions for every way of closing: `Esc`, outside click, X, "Back", after submit [OVL-04].
 - On close: set `data-state="closed"`, make the panel `inert`, move focus back to the trigger, play the exit, then
@@ -108,33 +131,60 @@ CSS and keyframes: [overlays.md](overlays.md) §3 and §4. The close sequence: `
 ```
 
 `heightTransition()` in [implementation-css.md](implementation-css.md) §8 implements all of this.
-The same wrapper smooths any in-place content swap: period selectors, filters inside a card, paginated panels.
+Use the same wrapper for every in-place swap or resize [MOT-12]: the rows of a listing, period selectors, steps, and the
+**body of a dialog** (the box follows its content and stays centered, so the whole dialog resizes smoothly).
 
-## 5. Disclosure and chevrons
+## 5. Regions that open and close
 
-- Expand and collapse with `grid-template-rows: 0fr ↔ 1fr` plus `opacity`, 250ms standard; the inner element has
-  `min-height: 0; overflow: hidden` [MOT-03].
-- The trigger is a `<button>` with `aria-expanded` and `aria-controls`; the closed panel is `inert`. If focus is inside
-  when it collapses, move it to the trigger first.
+One recipe for every region in the flow, whatever opens it: `grid-template-rows: 0fr ↔ 1fr` plus `opacity`, 250ms
+standard [MOT-03] [MOT-12].
+
+```html
+<div class="c-collapse" id="active-filters" data-state="closed" inert><div> … </div></div>
+```
+
+```css
+.c-collapse { display: grid; grid-template-rows: 0fr; min-width: 0; margin-top: calc(-1 * var(--collapse-gap, 0px)); opacity: 0;
+  transition: grid-template-rows var(--duration-layout) var(--ease-standard),
+              opacity var(--duration-layout) var(--ease-standard); }
+.c-collapse[data-state="open"] { grid-template-rows: 1fr; opacity: 1; }
+.c-collapse > div { min-width: 0; min-height: 0; overflow: clip; overflow-clip-margin: 5px; }  /* room for focus rings */
+.c-collapse > div::before { content: ""; display: block; height: var(--collapse-gap, 0px); }
+.c-disclosure__chevron { transition: rotate var(--duration-state) var(--ease-standard); }
+[aria-expanded="true"] > .c-disclosure__chevron { rotate: 180deg; }
+```
+
+```js
+// reveal.js: opens or closes a .c-collapse; resolves to true when it ended in that state [MOT-12]
+export async function reveal(region, open) {
+  const state = open ? 'open' : 'closed';
+  void region.offsetHeight; // a region inserted just now starts from the closed state
+  region.dataset.state = state;
+  region.inert = !open;
+  await Promise.allSettled(region.getAnimations().map((animation) => animation.finished));
+  return region.dataset.state === state;
+}
+```
+
+- **Fill, then open. Close, then empty:** `if (await reveal(region, false)) list.replaceChildren();`. Emptying first cuts
+  the exit. In a framework, keep the region mounted, toggle `data-state`, and keep its last content until the exit ends.
+- **No leftover space:** the region's margins, padding and borders live in its content, never on `.c-collapse` or its
+  child `div`. With a `gap`, the parent is a **flex column, never a grid** (a grid keeps the gap of an empty row), and sets
+  `--collapse-gap` to that gap. The probe reports what a closed region still occupies.
+- Focus: before closing, move focus out (to the trigger, or to what the recipe names). A trigger that expands is a
+  `<button>` with `aria-expanded` and `aria-controls`.
+- A region that is open on the first paint has `data-state="open"` and no `inert` in the markup, so nothing animates.
 
 | Chevron | Icon | Rotation | Duration · easing |
 |---|---|---|---|
 | Expand in place (disclosure, "Show values") | ChevronDown | 0 → 180° | 200ms · standard |
 | Navigation group in the sidebar | ChevronRight | 0 → 90° | 200ms · standard |
 
-```css
-.c-disclosure__panel { display: grid; grid-template-rows: 0fr; opacity: 0;
-  transition: grid-template-rows var(--duration-layout) var(--ease-standard),
-              opacity var(--duration-layout) var(--ease-standard); }
-.c-disclosure__panel[data-state="open"] { grid-template-rows: 1fr; opacity: 1; }
-.c-disclosure__panel > div { min-height: 0; overflow: hidden; }
-.c-disclosure__chevron { transition: rotate var(--duration-state) var(--ease-standard); }
-[aria-expanded="true"] > .c-disclosure__chevron { rotate: 180deg; }
-```
+With Tailwind, cancel a parent's `gap-4` with `-mt-4` on the region and `pt-4` on an element inside the clipped `div`:
 
 ```html
-<div class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-250 ease-standard
-  data-[state=open]:grid-rows-[1fr] data-[state=open]:opacity-100"><div class="min-h-0 overflow-hidden">…</div></div>
+<div inert data-state="closed" class="grid min-w-0 grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-250 ease-standard
+  data-[state=open]:grid-rows-[1fr] data-[state=open]:opacity-100"><div class="min-h-0 min-w-0 overflow-clip [overflow-clip-margin:5px]">…</div></div>
 ```
 
 ## 6. Sidebar and drawer
@@ -172,7 +222,8 @@ No intermediate state may be visible for less than 300ms [STA-09]. Use these del
 | Skeleton → content | — | — | skeleton has the final measurements: CLS 0 [STA-01] |
 
 ```js
-function delayedIndicator(show, hide, { delay = 700, min = 400 } = {}) {
+// delayed-indicator.js [STA-03] [MOT-10]
+export function delayedIndicator(show, hide, { delay = 700, min = 400 } = {}) {
   let timer, shownAt = 0;
   return {
     start() { timer = setTimeout(() => { shownAt = performance.now(); show(); }, delay); },
@@ -185,27 +236,52 @@ function delayedIndicator(show, hide, { delay = 700, min = 400 } = {}) {
 }
 ```
 
-## 9. Live lists
+## 9. Lists: items added, removed or moved
 
-Lists that change while visible (activity feeds, file upload lists, task boards) keep the reader's place [MOT-11]:
+`flip()` animates any group that changes by an item: new ones fade in, removed ones fade out in place, the others glide to
+their new position, 200ms ease-out [MOT-12]. Items carry a stable `data-key`; the group has `position: relative`.
+
+```js
+// flip.js: flip(list, () => { /* add, remove or reorder the children */ }) [MOT-11] [MOT-12]
+export function flip(list, update) {
+  const items = () => new Map([...list.children].filter((el) => el.dataset.key).map((el) => [el.dataset.key, el]));
+  const old = items(), boxes = new Map();
+  for (const [key, el] of old) boxes.set(key, { rect: el.getBoundingClientRect(), left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight });
+  update();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const timing = { duration: 200, easing: 'cubic-bezier(0, 0, 0.2, 1)' }, now = items();
+  for (const [key, el] of now) {
+    const from = boxes.get(key)?.rect, to = el.getBoundingClientRect();
+    if (!from) el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    else if (Math.abs(from.left - to.left) + Math.abs(from.top - to.top) > 1) el.animate([{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }], timing);
+  }
+  for (const [key, el] of old) {
+    if (now.has(key) || el.dataset.state === 'closed') continue; // it already played its own exit
+    const ghost = el.cloneNode(true), box = boxes.get(key), fields = 'input:not([type="file"]), select, textarea';
+    const values = [...el.querySelectorAll(fields)].map((field) => field.value); // cloneNode forgets what was typed
+    ghost.querySelectorAll(fields).forEach((field, i) => { field.value = values[i]; field.required = false; field.removeAttribute('name'); });
+    delete ghost.dataset.key; ghost.inert = true;
+    for (const node of [ghost, ...ghost.querySelectorAll('[id]')]) node.removeAttribute('id');
+    Object.assign(ghost.style, { position: 'absolute', margin: 0, left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+    list.append(ghost);
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], timing).finished.finally(() => ghost.remove());
+  }
+}
+```
+
+- When the group itself grows or shrinks by a line, it sits inside a `heightTransition()` (§4). When its last item leaves,
+  close the whole region with `reveal()` instead.
+- A deleted table row (it cannot be copied out of the table): fade it for 150ms, set `data-state="closed"` on it, then
+  `flip(tbody, () => row.remove())`, inside the `heightTransition()` of the listing: the rows below glide up.
+
+Lists that change by themselves (activity feeds, uploads, task boards) also keep the reader's place [MOT-11]:
 
 - Before applying an update, record each row's top by key and the first visible row with its offset from the top of
   the scroll container.
 - After the update, before paint: restore the scroll so that row keeps its offset. A container scrolled to the top stays
   at the top (new rows appear); a new filter, sort or page resets to the top without animation.
-- FLIP within the same filter, sort and page: moved rows animate `translateY(delta)` → 0, new rows fade in, removed
-  rows fade out as a copy above the list; 200ms ease-out. No FLIP with reduced motion; the scroll anchor still applies.
+- Use `flip()` only within the same filter, sort and page. With reduced motion nothing moves; the scroll anchor still applies.
 - A refresh that returns the same data changes nothing in the DOM [STA-08].
-
-```js
-const timing = { duration: 200, easing: 'cubic-bezier(0, 0, 0.2, 1)' };
-for (const row of list.querySelectorAll('[data-key]')) {
-  const before = previousTops.get(row.dataset.key);
-  const delta = before === undefined ? 0 : before - row.getBoundingClientRect().top;
-  if (before === undefined) row.animate([{ opacity: 0 }, { opacity: 1 }], timing);
-  else if (Math.abs(delta) > 1) row.animate([{ translate: `0 ${delta}px` }, { translate: '0 0' }], timing);
-}
-```
 
 ## 10. Stagger and reveal
 
@@ -243,3 +319,4 @@ reducedMotion.addEventListener('change', () => { /* finish running animations at
 | MOT-09 | Height transitions skip the first measurement, width-driven changes and reduced motion, and hold the height while content loads | B: `getAnimations()` empty after mount and after a resize; height never decreases while `aria-busy` |
 | MOT-10 | Timed feedback follows the table: refresh 700ms delay / 400ms minimum, retry 800ms minimum, preparation notice after 250ms | B: measured show delay and visible time |
 | MOT-11 | Live lists keep the first visible row in place on update and animate moves only within the same filter, sort and page | B: the anchor row's top changes ≤ 1px after an update |
+| MOT-12 | **Not negotiable.** Everything a user action shows, hides, adds, removes, swaps or resizes animates in both directions, with what it pushes | S: the inventory of §0 names a recipe for every control; B: `watchMotion()` returns `smooth: true` for each action and its reverse |

@@ -4,6 +4,7 @@ description: Creating a listing page applies the listing recipe (toolbar and pag
 tags: [create, listing, en]
 runs: 2
 max_turns: 15
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 

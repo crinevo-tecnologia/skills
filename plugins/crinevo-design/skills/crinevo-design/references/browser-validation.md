@@ -43,6 +43,7 @@ Inject the content of `scripts/layout-probe.js` (console, the automation tool's 
 | `crinevoProbe.cls()` | cumulative layout shift since load (buffered) and the last shifts | RSP-01, STA-01 |
 | `crinevoProbe.watchMutations(3000, 'main')` | Promise with the number of DOM mutations in the window | STA-08 |
 | `crinevoProbe.watchExit('[role="dialog"]')` | Promise: whether the overlay, its panel or its scrim animated before leaving the DOM (hover effects inside do not count) | OVL-05 |
+| `crinevoProbe.watchMotion(() => button.click())` | Promise: `{ smooth, jumps[], appeared[], vanished[] }`, what moved, resized, appeared or vanished without an animation after the action | MOT-12 |
 | `crinevoProbe.animations()` | running animations with duration and easing | MOT-01, MOT-05 |
 | `crinevoProbe.box(sel)` / `crinevoProbe.gap(a, b)` | rect, paddings, font / distance and alignment | spacing rules |
 
@@ -86,6 +87,10 @@ not scroll or shift.
 
 **Tabs and disclosure.** Switch tabs and expand sections: the indicator moves in 200ms and the content height
 changes in 250ms without jumps; with reduced motion nothing animates.
+
+**Every change the user causes** [MOT-12]. For each control of the motion inventory, run `watchMotion()` on the action and on
+its reverse (apply and clear a filter, select and deselect, pick each option, submit an empty form, add and remove an
+item). Expected `smooth: true`; a jump lists the element, the distance and the time. Reduced motion must be off.
 
 **Durations.** `animations()` while an animation runs; compare with 150/200/250/700/680ms (landing 650/800/900).
 

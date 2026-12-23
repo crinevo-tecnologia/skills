@@ -197,6 +197,7 @@ Check: **S** static (code), **B** browser (`scripts/layout-probe.js` or measurem
 ## Motion
 | ID | Rule | Check |
 |---|---|---|
+| MOT-12 | **Not negotiable, never a `deviation`.** Everything a user action shows, hides, adds, removes, swaps or resizes animates in both directions, with what it pushes: filters applied and cleared, selection bar, dependent fields, errors, notices, rows, dialog size, chips, layers | S: motion inventory, one recipe per control (motion.md §0); B: `watchMotion()` smooth for each action and its reverse |
 | MOT-01 | Durations only from 150/200/250/700/680ms; theme colors 300ms; landing 650/800/900ms; loops (spinner 1s, skeleton pulse 2s) are exempt | S/B |
 | MOT-02 | Easing only from the defined curves; loops (spinner, skeleton pulse) are exempt | S |
 | MOT-03 | Expand/collapse 250ms; chevron 180° in place, 90° for navigation groups | B |

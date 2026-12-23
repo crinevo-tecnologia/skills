@@ -68,6 +68,8 @@ Equivalents as used in en-US, pt-BR and es-419 interface copy [TXT-02].
 | Refresh data | Refresh data | Atualizar dados | Actualizar datos | conflict 409 [STA-12] |
 | View | View details | Ver detalhes | Ver detalles | open a read view |
 
+A word the user asks for, or the product already uses ("Edit", "Editar"), wins over this table: keep it in every screen.
+
 - "Delete" never means unlink and "Remove" never means permanent deletion: the verb tells the user what survives.
 - en uses "Switch" to move between alternatives: "Switch account" · "Trocar conta" · "Cambiar cuenta".
 - pt-BR: infinitive labels; "Criar X", never "Novo X"; "Excluir" (definitive) ≠ "Remover" (unlink); "Alterar" for

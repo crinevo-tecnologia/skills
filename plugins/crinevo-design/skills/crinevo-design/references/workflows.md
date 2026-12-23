@@ -49,15 +49,25 @@ For a new screen, flow or project skeleton.
 
 1. Read only the references the task needs (map in `SKILL.md`). A listing screen needs
    [listings.md](listings.md), [actions.md](actions.md), [states-feedback.md](states-feedback.md) and
-   [overlays.md](overlays.md); a new project starts with [project-skeleton.md](project-skeleton.md).
+   [overlays.md](overlays.md); every screen that reacts to the user needs [motion.md](motion.md); a new project starts with [project-skeleton.md](project-skeleton.md).
 2. Foundations first: if tokens, base layer or shell are missing, create them before any feature screen
    (generate the palette, wire fonts, theme script, base layer, shell, page header).
-3. Build with the recipes. Reuse the project's existing components when they can meet the measurements;
-   otherwise extend them rather than creating parallel components.
+3. Build with the recipes. In plain CSS and JavaScript, **copy `assets/components.css` and `assets/components.js` whole** with a
+   command instead of retyping blocks ([component-parts.md](component-parts.md) §1), and write only what is particular.
+   Reuse the project's existing components when they can meet the measurements; otherwise extend them rather than creating
+   parallel components.
 4. Every screen includes its states: loading (skeleton), empty, no results, error, permission, read-only.
-5. Validate (browser or static review) and run [checklist.md](checklist.md). Fix and re-run until every item
+   In a prototype without a server, simulate a short delay (300–600ms) so loading and saving can be seen, keep the changes in
+   memory, and never leave a dead link: an area that does not exist yet answers with an info toast ("This area is not
+   available yet."). Wrap `history.replaceState()` in `try`: some browsers refuse it on `file://`.
+5. **Motion inventory** [MOT-12]: go through every control (filter, clear, select, switch, option, submit, remove, close…),
+   write down what it shows, hides, moves or resizes, and confirm that both directions use a recipe of
+   [motion.md](motion.md) §0. Search the code for `hidden`, `display`, `innerHTML`, `replaceChildren`, `remove()` and
+   conditional rendering (`node scripts/check-screen.mjs <file or folder>` lists them and also fails on `c-*` classes without a
+   rule), and fix every one that changes the screen without its animation. This step needs no browser.
+6. Validate (browser or static review) and run [checklist.md](checklist.md). Fix and re-run until every item
    is `ok`, `n/a` or an approved deviation.
-6. Report (see [Reporting](#reporting)).
+7. Report (see [Reporting](#reporting)), with the motion inventory in one line: how many changes, all animated.
 
 ## Audit
 
@@ -72,7 +82,7 @@ Read-only: never create, edit or delete files in this mode.
 | Severity | Use for |
 |---|---|
 | Blocker | Accessibility failures (contrast, keyboard, names), content cut or overlapping, layout shift, data-loss risk |
-| Important | Visible inconsistency with a rule: wrong pattern, missing state, misalignment, wrong order of actions |
+| Important | A change that appears, disappears or resizes abruptly [MOT-12]; visible inconsistency with a rule: wrong pattern, missing state, misalignment, wrong order of actions |
 | Adjustment | Small deviation in spacing, size, wording or timing |
 
 4. **Report** with `assets/audit-report-template.md`: summary, score per area, findings (rule ID, evidence as
@@ -85,7 +95,9 @@ Read-only: never create, edit or delete files in this mode.
 
 Only after the user approves, one layer at a time: **tokens → base components → screens**.
 
-1. **Plan.** List files per layer, risks and what will not change. Ask for approval of the first layer.
+1. **Plan.** List files per layer, risks and what will not change. Ask for approval of the first layer only: never propose
+   two layers in one approval, even when the second is small. If the tokens layer would break something (for example,
+   `bg-emerald-600` without Tailwind's default palette), swap just those classes in the tokens layer and say so.
 2. **Tokens layer.** Map the project's variables to the roles (keep old names as aliases during the migration),
    generate the palette, run `scripts/check-contrast.mjs --strict` (a project on `data-theme` keeps it and also sets
    the class, see [color-system.md](color-system.md)), add the base layer and theme script.

@@ -7,6 +7,7 @@
  *   crinevoProbe.cls()                           → cumulative layout shift since injection (+ buffered)
  *   crinevoProbe.watchMutations(3000, 'main')    → Promise<{ mutations }> (revalidation must be 0) [STA-08]
  *   crinevoProbe.watchExit('[role="dialog"]')    → Promise<{ exitAnimated, removedAfterMs }> [OVL-05]
+ *   crinevoProbe.watchMotion(() => button.click()) → Promise<{ smooth, jumps, appeared, vanished }> [MOT-12]
  *   crinevoProbe.animations()                    → running animations with duration and easing [MOT-01]
  *   crinevoProbe.box('selector')                 → rect, paddings, margins and font of one element
  *   crinevoProbe.gap('selectorA', 'selectorB')   → vertical and horizontal distance between two elements
@@ -200,6 +201,13 @@
     if (doc.scrollWidth > doc.clientWidth + 1) {
       const offenders = all.filter((el) => isVisible(el) && el.getBoundingClientRect().right > doc.clientWidth + 1).slice(0, 5);
       add('RSP-02', 'error', `Horizontal page overflow: ${doc.scrollWidth}px content in a ${doc.clientWidth}px viewport.`, offenders[0], { offenders: offenders.map(selectorOf) });
+    }
+    // A closed region must leave nothing behind, not even the gap of its parent.
+    for (const el of root.querySelectorAll('.c-collapse[data-state="closed"]')) {
+      const parent = getComputedStyle(el.parentElement), gap = parseFloat(parent.rowGap) || 0;
+      if (!el.parentElement.getClientRects().length || el.getAnimations().length) continue;
+      const left = /grid/.test(parent.display) ? gap : el.offsetHeight + (parseFloat(getComputedStyle(el).marginTop) || 0) + (/flex/.test(parent.display) && /column/.test(parent.flexDirection) ? gap : 0);
+      if (left > 1) add('MOT-03', 'warning', `A closed region still takes ${Math.round(left)}px (parent: a flex column with --collapse-gap equal to its gap).`, el);
     }
     // In an app shell the document never overflows: the wide content is inside <main> or another scroller.
     const main = document.querySelector('main, [role="main"]');
@@ -462,6 +470,124 @@
     });
   }
 
+  /**
+   * What an action changes on screen without animating it [MOT-12]. Runs the action, samples every frame and reports
+   * boxes that jumped, appeared or vanished. A step counts as motion only when a running animation explains it: a layout
+   * animation (height, grid rows, width) anywhere, or a transform on the element or an ancestor.
+   */
+  function watchMotion(action, { root = 'body', ms = 1500, threshold = 8 } = {}) {
+    const LAYOUT = /^(height|width|grid-?template-?rows)$/i;
+    const MOVE = /^(transform|translate|scale|rotate)$/i;
+    const scope = typeof root === 'string' ? document.querySelector(root) : root;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const properties = (a) => (a.transitionProperty ? [a.transitionProperty] : (a.effect?.getKeyframes?.() ?? []).flatMap((k) => Object.keys(k)));
+
+    function sample() {
+      const running = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target instanceof Element && a.effect.getComputedTiming().iterations !== Infinity);
+      const names = running.map((a) => [a.effect.target, properties(a)]);
+      const shot = {
+        at: performance.now(),
+        layout: names.some(([, list]) => list.some((n) => LAYOUT.test(n))),
+        resizing: new Set(names.filter(([, list]) => list.some((n) => LAYOUT.test(n))).map(([el]) => el)),
+        moving: new Set(names.filter(([, list]) => list.some((n) => MOVE.test(n))).map(([el]) => el)),
+        animated: new Set(names.map(([el]) => el)),
+        boxes: new Map(),
+      };
+      (function visit(el, opacity, scrolled) {
+        if (shot.boxes.size > 4000 || !(el instanceof HTMLElement || el.tagName === 'svg')) return;
+        const style = getComputedStyle(el);
+        const alpha = opacity * Number(style.opacity);
+        if (style.display === 'none' || alpha < 0.05) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 1 && rect.height > 1 && style.visibility === 'visible') {
+          const boxed = style.borderTopWidth !== '0px' || rgba(style.backgroundColor)[3] > 0;
+          shot.boxes.set(el, { top: rect.top + scrolled, left: rect.left, width: rect.width, height: rect.height, alpha, boxed, painted: boxed || hasOwnText(el) || /^(svg|img|picture|video|canvas|input|select|textarea|button)$/i.test(el.tagName), parent: el.parentElement });
+        }
+        // Scrolling is not a jump: positions are measured inside the scroller.
+        const inside = style.position === 'fixed' ? 0 : scrolled;
+        if (el.tagName !== 'svg') for (const child of el.children) visit(child, alpha, inside + el.scrollTop);
+      })(scope, 1, 0);
+      return shot;
+    }
+    const covered = (el, set, parents) => {
+      for (let node = el; node; node = node.parentElement ?? parents?.get(node)?.parent) if (set.has(node)) return true;
+      return false;
+    };
+
+    return new Promise((resolve) => {
+      const shots = [sample()];
+      const start = performance.now();
+      if (typeof action === 'function') action(); else (typeof action === 'string' ? document.querySelector(action) : action)?.click();
+      // Sample after each paint: a ResizeObserver starts its animation later than requestAnimationFrame callbacks run.
+      const painted = new MessageChannel();
+      painted.port1.onmessage = () => {
+        shots.push(sample());
+        const elapsed = performance.now() - start, last = shots.at(-1);
+        const settled = elapsed >= ms && shots.length > 4 && !last.animated.size;
+        if (settled || elapsed > ms + 6000) resolve(analyze(shots)); else frame();
+      };
+      const frame = () => requestAnimationFrame(() => painted.port2.postMessage(0));
+      frame();
+    });
+
+    function analyze(shots) {
+      const jumps = new Map(), appeared = new Map(), vanished = new Map(), travel = new Map();
+      const steps = shots.slice(1).map((next, i) => [shots[i], next]);
+      const delta = (a, b) => {
+        const side = a.boxed || b.boxed ? [b.left - a.left, b.width - a.width] : [0, 0]; // text grows with its content
+        return [b.top - a.top, b.height - a.height, ...side];
+      };
+      const size = (d) => Math.max(...d.map(Math.abs));
+      for (const [a, b] of steps) for (const [el, box] of b.boxes) if (a.boxes.has(el)) travel.set(el, (travel.get(el) ?? 0) + size(delta(a.boxes.get(el), box)));
+      for (const [a, b] of steps) {
+        const share = Math.min(1, (5 * (b.at - a.at + 8)) / 250); // steepest part of the documented curves, half a frame of slack
+        const layout = a.layout || b.layout;
+        // A node rendered again in the same place (new element, same box) is not a change on screen.
+        const same = (one, other) => ['top', 'left', 'width', 'height'].every((k) => Math.abs(one[k] - other[k]) <= threshold);
+        const gone = [...a.boxes].filter(([el]) => !b.boxes.has(el)), came = [...b.boxes].filter(([el]) => !a.boxes.has(el));
+        const redrawn = new Set();
+        for (const [el, box] of came) {
+          const twin = gone.find(([old, oldBox]) => !redrawn.has(old) && old.tagName === el.tagName && same(oldBox, box));
+          if (twin) redrawn.add(twin[0]).add(el);
+        }
+        for (const [el, box] of b.boxes) {
+          const before = a.boxes.get(el);
+          if (!before) {
+            const animated = redrawn.has(el) || covered(el, a.animated) || covered(el, b.animated);
+            if (!animated && box.painted && box.alpha > 0.9 && box.height >= 24 && box.width >= 40 && !appeared.has(box.parent)) appeared.set(el, Math.round(b.at - shots[0].at));
+            continue;
+          }
+          const d = delta(before, box), step = size(d);
+          if (step <= threshold) continue;
+          // The content of a box whose height is animating takes its final size at once, clipped by the box.
+          if (Math.abs(d[0]) <= threshold && (covered(box.parent, a.resizing) || covered(box.parent, b.resizing))) continue;
+          const explained = layout || covered(el, a.moving) || covered(el, b.moving);
+          if (explained && step <= travel.get(el) * share + threshold) continue;
+          const parent = jumps.get(box.parent);
+          if (parent?.painted && size(d.map((v, i) => v - parent.d[i])) <= 1) { if (!jumps.has(el)) jumps.set(el, { ...parent, inherited: true, painted: true }); continue; }
+          if (!jumps.has(el)) jumps.set(el, { d, painted: box.painted, at: Math.round(b.at - shots[0].at) });
+        }
+        for (const [el, box] of a.boxes) {
+          if (b.boxes.has(el) || redrawn.has(el) || !box.painted || box.alpha <= 0.9 || box.height < 24 || box.width < 40 || vanished.has(box.parent)) continue;
+          if (!covered(el, a.animated, a.boxes) && !covered(el, b.animated, a.boxes)) vanished.set(el, Math.round(b.at - shots[0].at));
+        }
+      }
+      const name = (el) => (el.isConnected ? selectorOf(el) : `${el.tagName.toLowerCase()}${el.classList.length ? `.${[...el.classList].join('.')}` : ''} (removed)`);
+      const jumped = [...jumps].filter(([, j]) => !j.inherited && j.painted).map(([el, j]) => ({
+        selector: name(el), moved: Math.round(j.d[0]), resized: Math.round(j.d[1]), sideways: Math.round(Math.abs(j.d[2]) > Math.abs(j.d[3]) ? j.d[2] : j.d[3]), atMs: j.at,
+      }));
+      const list = (map) => [...map].map(([el, at]) => ({ selector: name(el), atMs: at }));
+      const gaps = steps.map(([a, b]) => b.at - a.at).sort((x, y) => x - y);
+      const result = {
+        rule: 'MOT-12', smooth: !reduced && !jumped.length && !appeared.size && !vanished.size,
+        jumps: jumped.slice(0, 12), appeared: list(appeared).slice(0, 12), vanished: list(vanished).slice(0, 12), frames: shots.length - 1,
+      };
+      if (reduced) result.note = 'Reduced motion is on: turn it off to measure.';
+      else if ((gaps[Math.floor(gaps.length / 2)] ?? 999) > 40) result.note = 'Few frames were drawn: bring the page to the front, or a jump during another animation can go unnoticed.';
+      return result;
+    }
+  }
+
   function box(selector) {
     const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
     if (!el) return null;
@@ -490,11 +616,12 @@
   }
 
   global.crinevoProbe = {
-    version: '1.1.0',
+    version: '1.2.0',
     run,
     cls: () => ({ cls: Number(clsValue.toFixed(4)), shifts: shifts.slice() }),
     watchMutations,
     watchExit,
+    watchMotion,
     animations: () => animations().map(({ element, ...rest }) => rest),
     box,
     gap,

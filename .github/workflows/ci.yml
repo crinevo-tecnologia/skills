@@ -31,6 +31,9 @@ jobs:
             diff -u "plugins/crinevo-design/skills/crinevo-design/assets/$f" "$RUNNER_TEMP/palette/$f"
           done
 
+      - name: Ready-made components are up to date
+        run: node .github/scripts/build-components.mjs --check
+
       - name: Claude Code manifest validation
         # The official validator needs no credentials.
         run: |

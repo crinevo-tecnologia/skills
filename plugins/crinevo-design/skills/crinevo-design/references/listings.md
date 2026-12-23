@@ -30,9 +30,13 @@ actions, responsive list, loading and pagination. Read it before you build or au
 
 ```html
 <section class="c-listing" aria-labelledby="page-title">
-  <div class="c-listing__toolbar">search · quick filter · Filters (N) · chips · progress bar · sr-only status</div>
-  <table class="c-listing__table"><caption class="sr-only">Projects</caption>…</table>
-  <ul class="c-listing__list">…</ul>
+  <div class="c-listing__toolbar">search · quick filter · Filters (N) · progress bar · sr-only status
+    <div class="c-collapse" id="active-filters" data-state="closed" inert><div>
+      <div class="c-chips"><div class="c-chips__list" id="chips">…</div><button class="c-action-link">Clear filters</button></div></div></div></div>
+  <div class="c-collapse c-listing__selection" data-state="closed" inert><div><div class="c-selection">…</div></div></div>
+  <div id="rows-box"><div id="rows">
+    <table class="c-listing__table"><caption class="sr-only">Projects</caption>…</table>
+    <ul class="c-listing__list">…</ul></div></div>
   <div class="c-pagination">items per page · navigation · total</div>
 </section>
 ```
@@ -55,13 +59,35 @@ actions, responsive list, loading and pagination. Read it before you build or au
   with "Clear filters" [LST-09]. The quick filter has `aria-label` and a first option that names the dimension
   ("All statuses" / "Todos os status" / "Todos los estados").
 - "Filters (N)" counts the criteria set in the sheet (when it turns icon-only below 768px, the count becomes a counter
-  badge and stays in the accessible name), has `aria-haspopup="dialog"` and opens a 640px sheet
+  badge and stays in the accessible name), reserves the width of its widest label (`min-width: 136px`) so the search field
+  does not move when the count appears [MOT-12], has `aria-haspopup="dialog"` and opens a 640px sheet
   (`--sheet-sm`, overlays.md); closing it returns focus to the button [OVL-06].
 - Each chip is named "Remove filter Status: Active" (pt-BR "Remover filtro Status: Ativo", es "Quitar filtro Estado:
   Activo"). After a removal, focus goes to the next chip, or to the search field when none remain. "Clear filters"
   (pt-BR "Limpar filtros", es "Limpiar filtros") resets criteria and search and focuses the search field.
 - Optional, on a second row: a column chooser (Columns3, menu of checkboxes; the main and actions columns cannot be
   hidden) and a saved-views select.
+
+**Motion [MOT-12].** Applying the first filter, removing one and "Clear filters" never make the listing jump, wherever the
+filter came from (toolbar, sheet, a KPI card). The same goes for the selection bar and for the rows themselves:
+
+```js
+// chip(filter) returns the button with data-key · focusKey: the chip that takes the focus after a removal
+async function renderFilters(filters, focusKey) {
+  const region = document.getElementById('active-filters'), list = document.getElementById('chips');
+  if (filters.length) {
+    flip(list, () => list.replaceChildren(...filters.map(chip))); reveal(region, true);
+    if (focusKey) list.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+    return;
+  }
+  if (region.contains(document.activeElement)) document.getElementById('search').focus({ preventScroll: true });
+  if (await reveal(region, false)) list.replaceChildren(); // the chips stay while the row closes
+}
+heightTransition(document.getElementById('rows-box'), document.getElementById('rows')); // once: rows, empty and no-results states
+// After replacing the rows: rows.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0, 0, 0.2, 1)' }), unless motion is reduced
+```
+
+`reveal()` and `flip()`: [motion.md](motion.md) §5 and §9; `heightTransition()`: [implementation-css.md](implementation-css.md) §8.
 
 ## Search
 
@@ -122,15 +148,16 @@ actions, responsive list, loading and pagination. Read it before you build or au
 - Put a `<button>` inside the `<th>`: min-height 44, gap 8, header text + icon 16. Active column: ArrowUp or
   ArrowDown in `--color-accent`; other sortable columns: ArrowUpDown in `--color-text-secondary` at 60% opacity. Only
   the active column carries `aria-sort="ascending|descending"` [LST-18] [LST-12].
-- The button's name says what a click does ("Sort by Name, descending"); a click toggles the direction.
+- The button's name starts with its visible text and says what a click does ("Name, sort descending") [A11Y-04]; a click
+  toggles the direction.
 
 **Selection**
 
 - Selection column 60 (padding-inline 8): a 16px checkbox inside a 44×44 `<label>`. Rows: "Select Project Alpha".
   Header: "Select all on this page", checked when every row on the page is selected, `indeterminate` when some are
   [LST-14].
-- Selection bar, shown from one selected row: between toolbar and table, 8px inset from the frame edges,
-  `position: sticky; top: 8px; z-index: 1` (local, inside the isolated frame), radius 12, 1px `--color-info-border`,
+- Selection bar, opened with `reveal()` from one selected row and closed with it at zero [MOT-12]: between toolbar and
+  table, 8px inset from the frame edges, sticky (on the `.c-collapse`, local to the isolated frame), radius 12, 1px `--color-info-border`,
   bg `--color-background`, padding 12, `--shadow-sm`, gap 12. Content: ListChecks 20 in `--color-info`, "3 selected"
   (14/600, `role="status"`), "Select all 52 items" (ghost, sm) when the whole page is selected and more exist, then on
   the right a clear-selection icon button (X) and the bulk actions (sm; destructive in the danger tone).
@@ -146,7 +173,8 @@ actions, responsive list, loading and pagination. Read it before you build or au
   cursor; sticky cells use the same opaque color. Rows that cannot open get neither [LST-16].
 
 ```js
-function onRowClick(event, open) {
+// row-click.js [LST-13]
+export function onRowClick(event, open) {
   if (event.defaultPrevented || event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (event.target.closest('a, button, input, select, textarea, label, summary, [role="button"], [role="checkbox"], [role="menuitem"], [contenteditable="true"], [data-row-interactive]')) return;
@@ -173,8 +201,9 @@ function onRowClick(event, open) {
   priority and drop the lowest first; when only essential columns remain and the threshold is not met, switch to the
   list. Example: selection 60 + owner 160 (low priority) + status 112 + updated 128 + actions 96 → full table from
   796px, without owner from 636px, list below 636px.
-- The numbers in the CSS below belong to that example: recompute them for your columns, and give a second level
-  (`data-priority="medium"`) its own query when more than one column can go.
+- The numbers in the CSS below belong to that example: recompute them for your columns and override them in your own
+  stylesheet, after `components.css`; with more than one column to drop, each level has its own query. Table from 712px:
+  `@container listing (width < 712px) { .c-listing__table { display: none; } .c-listing__list { display: block; } .c-sort-by { display: flex; } }`.
 - The list keeps every function of the table: below the threshold the toolbar shows "Sort by" (native select) and, with
   selection, "Select all on this page". The checkbox gets a −14px start margin, so its box lines up with the fields.
 - The list lives inside the frame, between toolbar and pagination [LST-20]:
@@ -259,11 +288,15 @@ function onRowClick(event, open) {
 .c-listing__toolbar { position: relative; padding: 12px; border-bottom: 1px solid var(--color-border-subtle); }
 .c-listing__toolbar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .c-listing__toolbar-row > :first-child { grid-column: 1 / -1; }
-.c-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px;
+.c-chips { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; margin-top: 12px; padding-top: 12px;
   border-top: 1px solid var(--color-border-subtle); }
+.c-chips > .c-action-link { flex-shrink: 0; }
+.c-chips__list { position: relative; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .c-chip { display: inline-flex; align-items: center; gap: 8px; min-height: var(--target-min); padding: 0 12px; border: 1px solid var(--color-border);
   border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font-size: 0.875rem; cursor: pointer; }
-.c-selection { position: sticky; top: 8px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px; padding: 12px;
+.c-chip > svg { flex-shrink: 0; width: 16px; height: 16px; }
+.c-listing__selection { position: sticky; top: 0; z-index: 1; }
+.c-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px; padding: 12px;
   border: 1px solid var(--color-info-border); border-radius: var(--radius-surface); background: var(--color-background); box-shadow: var(--shadow-sm); }
 .c-sort { display: inline-flex; align-items: center; gap: 8px; min-height: var(--target-min); padding: 0; border: 0; background: none;
   color: inherit; font: inherit; cursor: pointer; }
@@ -312,6 +345,7 @@ function onRowClick(event, open) {
 }
 @container listing (min-width: 636px) { .c-listing__table { display: table; } .c-listing__list { display: none; } }
 @container listing (width < 796px) { .c-listing__table [data-priority="low"] { display: none; } }
+:root:has(.c-sidebar[data-switched]) .c-listing__table [data-priority] { animation: c-fade-in var(--duration-micro) var(--ease-out); }  /* [MOT-12] */
 @container listing (min-width: 800px) {
   .c-pagination { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .c-pagination nav { order: 0; grid-column: auto; }
@@ -320,8 +354,10 @@ function onRowClick(event, open) {
 
 ```text
 frame:     @container/listing isolate min-w-0 overflow-clip rounded-surface border border-border-subtle bg-background
+filters button: min-w-34 (reserves "Filters (N)")
 toolbar:   relative border-b border-border-subtle p-3 @min-[640px]/listing:p-4
 row 1:     grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[640px]/listing:grid-cols-[minmax(0,1fr)_13rem_auto]
+filters:   the .c-collapse of motion.md §5 > mt-3 flex items-start justify-between gap-x-4 gap-y-2 border-t border-border-subtle pt-3
 chip:      inline-flex min-h-11 items-center gap-2 rounded-control border border-border bg-surface px-3 text-sm
 progress:  pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent opacity-0 transition-opacity data-[on]:opacity-70
 table:     hidden w-full table-fixed border-collapse text-sm @min-[636px]/listing:table

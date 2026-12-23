@@ -80,8 +80,9 @@ A dashed comparison line cannot use the dash-offset draw (and has no `pathLength
 `clip-path: inset(0 100% 0 0)` → `inset(0)` over the same 700ms, or through a mask drawn with the dash-offset technique.
 
 ```js
-function revealOnce(chart, { threshold = 0.55, delay = 180 } = {}) {
-  const show = () => { chart.dataset.revealed = ''; };
+// reveal-once.js: onShow starts what CSS cannot, for example animateCounter() [DAT-02] [DAT-07]
+export function revealOnce(chart, { threshold = 0.55, delay = 180, onShow = () => {} } = {}) {
+  const show = () => { chart.dataset.revealed = ''; onShow(chart); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return show();
   const ratio = Math.min(threshold, (0.8 * (innerHeight - 64)) / chart.getBoundingClientRect().height);
   let timer, inView = false;
@@ -133,19 +134,26 @@ function revealOnce(chart, { threshold = 0.55, delay = 180 } = {}) {
 | Value | 30/36, 600, `text`, `tabular-nums`, letter-spacing −0.025em, 8px below the label |
 | Context line | 12/16, `text-secondary`, 4px below the value |
 | Progress bar | 6px track `surface`, `rounded-full`, fill `accent` (`scale` 0 → value, 250ms), 12px below the value |
-| Row of cards | `repeat(auto-fit, minmax(min(100%, 208px), 1fr))`, gap 16; each card spans 3 rows (label, value, context) of a `grid-template-rows: subgrid` grid so they align; context line and progress bar share the third; 2 rows when no card in the row has one |
-| Linked value | the value is a link with a ≥ 44px target and the accessible name "{label}: {value}" |
+| Row of cards | 1, 2 or 4 columns by container width (3 for three cards), gap 16, never one card alone on a line: `.c-kpis` in [component-parts.md](component-parts.md) §4; each card spans 3 rows (label, value, context) of a `grid-template-rows: subgrid` grid so they align; context line and progress bar share the third; 2 rows when no card in the row has one |
+| Card that opens or filters | the value holds a link, or a button with `aria-pressed` for a filter, named "{label}: {value}, show only these"; its target is stretched over the whole card, so hover and focus outline the card and never touch the text; icon 16 (Filter, ArrowRight) 8px after the value; an info hint stays above it (`z-index: 1`) |
 | No value | "—" in `text-secondary`, no animation |
 
 **States** loading: skeleton blocks at the label and value sizes (CLS 0); error: keep the last value with an inline
 notice [STA-05]; empty: "—".
 
 ```css
-.c-kpi { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; padding: 16px;
+.c-kpi { position: relative; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; padding: 16px;
   border: 1px solid var(--color-border-subtle); border-radius: var(--radius-surface); background: var(--color-background); }
 .c-kpi__label { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--color-text-secondary); }
-.c-kpi__value { margin-top: 8px; font-size: 1.875rem; line-height: 2.25rem; font-weight: 600;
+.c-kpi__value { display: flex; align-items: center; min-height: 2.25rem; margin-top: 8px; font-size: 1.875rem; line-height: 2.25rem; font-weight: 600;
   letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.c-kpi__action { display: inline-flex; align-items: center; gap: 8px; min-width: var(--target-min); min-height: var(--target-min); margin-block: -4px; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: none; cursor: pointer; }
+.c-kpi__action::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.c-kpi:has(> * > .c-kpi__action:hover, > * > .c-kpi__action[aria-pressed="true"]) { border-color: var(--color-accent); }
+.c-kpi__action:focus-visible { outline: none; }
+.c-kpi:has(> * > .c-kpi__action:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.c-kpi__action > svg { width: 16px; height: 16px; color: var(--color-accent); }
 .c-kpi__context { margin-top: 4px; font-size: 0.75rem; line-height: 1rem; color: var(--color-text-secondary); }
 ```
 
@@ -167,7 +175,8 @@ notice [STA-05]; empty: "—".
   has no live region, so intermediate frames are never announced.
 - Format every frame with the final precision (integers stay integers). With reduced motion, write the final value.
 
-Use `animateCounter()` from [implementation-css.md](implementation-css.md) §10, called from the reveal above.
+Use `animateCounter()` from [implementation-css.md](implementation-css.md) §10, called from the `onShow` of `revealOnce()`:
+`revealOnce(card, { onShow: () => animateCounter(digits, 1284) })`.
 
 ## 7. New rules in this file
 

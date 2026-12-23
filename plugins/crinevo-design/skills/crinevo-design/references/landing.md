@@ -77,7 +77,7 @@ FAQ, final call to action and footer. Read it before creating or auditing a publ
 | Bar | `position: sticky; top: 0`; 72px + 1px border-bottom (64 + 1 below 768); background `color-mix(in oklab, var(--color-background) 90%, transparent)` + `backdrop-filter: blur(14px)`, both on a `::before` (on the bar itself the filter would trap `fixed` menus); z `--z-header` |
 | Inner | container, flex, space-between, gap 24 (12 below 768) |
 | Anchors (≥ 1280) | 14/500 secondary, target ≥ 44×44, gap 24, hover `--color-accent` |
-| Menu (< 1280) | `<details>` with a 44×44 `summary` ("Menu", Menu / X 20); panel full width under the bar, max-height `calc(100dvh - <header>)`, scrolls, links 14px min-height 48 with 1px separators, call to action last |
+| Menu (< 1280) | `<details>` with a 44×44 `summary` ("Menu", Menu / X 20); panel full width under the bar, max-height `calc(100dvh - <header>)`, scrolls, links 14px min-height 48 with 1px separators, call to action last; opens and closes with a fade + `translateY(-8px)`, 150ms [MOT-12] |
 | Preferences | theme + language buttons (theme alone, without a frame, when the site has one language) 44×44 in a group: border 1px subtle, radius 12, padding 4, gap 4, background `--color-panel`; below 768 no frame or padding, so the bar keeps room above and below |
 | Sign in + call to action | 16px between preferences, link and button [SPC-04]; text link 44px; filled button 44px, 14/600; both hidden below 768 (they live in the menu) |
 
@@ -193,7 +193,7 @@ the probe and real copy before shipping.
   accent rotates 45° in 200ms when open; hover text `--color-accent`.
 - Answer: 14/1.8 secondary, padding 0 36px 20px 4px; paragraphs 8px apart.
 - Open and close in 250ms `--ease-emphasized` (height) with the answer's opacity in 150ms; browsers without
-  `::details-content` open instantly; nothing animates with reduced motion.
+  `::details-content` (before Chromium 131, Safari 18.4, Firefox 143) open at once; nothing animates with reduced motion.
 
 ```css
 .c-faq details::details-content { display: grid; grid-template-rows: 0fr;

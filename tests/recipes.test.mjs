@@ -114,3 +114,36 @@ test('main contains its absolutely positioned children, so only main scrolls [LA
   assert.equal(only('.c-main')[0].declarations.get('position'), 'relative');
   assert.match(read('layout-shell.md'), /<main id="main-content" tabindex="-1" class="relative /);
 });
+
+test('regions that open and close share one recipe, in both directions [MOT-12]', () => {
+  const region = only('.c-collapse')[0].declarations;
+  assert.equal(region.get('grid-template-rows'), '0fr');
+  assert.match(region.get('transition'), /grid-template-rows var\(--duration-layout\).*opacity/);
+  assert.equal(only('.c-collapse[data-state="open"]')[0].declarations.get('grid-template-rows'), '1fr');
+  // Padding or a minimum height here would keep a closed region visible.
+  const clip = only('.c-collapse > div')[0].declarations;
+  assert.equal(clip.get('min-height'), '0');
+  assert.ok(!clip.has('padding') && !region.has('padding'));
+});
+
+test('the recipes that show or hide something use it [MOT-12]', () => {
+  assert.match(read('listings.md'), /class="c-collapse" id="active-filters"/);
+  assert.match(read('listings.md'), /class="c-collapse c-listing__selection"/);
+  // A grid keeps the gap of an empty row, so whatever holds a region with a gap is a flex column [MOT-03].
+  for (const [selector, gap] of [['.c-field', '8px'], ['.c-form', '24px'], ['.c-form__section', '16px'], ['.c-sheet__body', '20px'], ['.c-auth-card__body', '20px']]) {
+    const parent = only(selector)[0].declarations;
+    assert.equal(parent.get('flex-direction'), 'column', selector);
+    assert.deepEqual([parent.get('gap'), parent.get('--collapse-gap')], [gap, gap], selector);
+  }
+  assert.match(read('forms.md'), /class="c-collapse"[^>]*><div>\s*<p class="c-field__error"/);
+  assert.match(read('layout-shell.md'), /class="c-collapse" id="nav-reports"/);
+  for (const name of ['.c-toast', '.c-tooltip', '.c-sheet', '.c-dialog', '.c-menu']) assert.ok(all.some((r) => r.selector.startsWith(`${name}[data-state="closed"]`) && r.declarations.has('animation')), `${name} has no exit`);
+});
+
+test('the motion rule stays where every task reads it [MOT-12]', () => {
+  const skill = readFileSync(new URL('../SKILL.md', REFERENCES), 'utf8');
+  const rules = skill.slice(skill.indexOf('## Non-negotiable rules'));
+  assert.ok(rules.indexOf('MOT-12') > 0 && rules.indexOf('MOT-12') < rules.indexOf('TOK-01'), 'MOT-12 opens the non-negotiable rules');
+  assert.match(read('workflows.md'), /\*\*Motion inventory\*\* \[MOT-12\]/);
+  assert.match(read('checklist.md'), /\| MOT-12 \| \*\*Not negotiable/);
+});

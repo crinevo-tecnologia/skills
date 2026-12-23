@@ -52,7 +52,7 @@ skip link (first focusable element, hidden until focused)
 .c-main:focus, .c-main:focus-visible { outline: none; }
 .c-content { width: 100%; max-width: var(--content-wide); margin-inline: auto; padding: var(--content-padding); }
 .c-content[data-width="narrow"] { max-width: var(--content-narrow); }
-.c-footer { grid-column: 1 / -1; }
+.c-shell > .c-footer { grid-column: 1 / -1; }
 ```
 
 ```html
@@ -112,7 +112,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
 - Below 1280px the sidebar leaves the grid. A menu button (44×44, Menu 20, "Open navigation", `aria-expanded`) at the
   header's left opens a left drawer `--shell-drawer` = min(90vw, 320px): full height, shadow xl, slides in and out
   in 250ms `--ease-standard` over `--color-overlay`. Focus is trapped; Esc, the overlay and the X (44×44, 12px from
-  top and right) close it; following a link closes it; focus returns to the menu button. The drawer always uses the
+  the right, centered in the 56px top area) close it; following a link closes it; focus returns to the menu button. The drawer always uses the
   expanded layout. Overlay and panel share `--z-drawer`; the panel comes later in the DOM. Crossing 1280px while it
   is open closes it without animation (listen to `matchMedia('(min-width: 1280px)')`): the drawer is an overlay,
   the layout itself never depends on JavaScript state [RSP-01].
@@ -128,7 +128,7 @@ context switcher (optional: workspace, account) · `nav` with ungrouped items, t
   .c-sidebar { display: flex; } .c-icon-button.c-menu-button { display: none; }
   :root[data-sidebar="compact"] .c-sidebar { width: var(--shell-sidebar-compact); }  /* the drawer below stays expanded */
 }
-.c-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; }
+.c-nav { position: relative; flex: 1; min-height: 0; overflow: hidden auto; padding: 16px 12px; }
 .c-nav__section { margin-top: 16px; }
 .c-nav__label { padding: 0 12px 8px; font-size: 0.75rem; line-height: 1rem; font-weight: 600;
   letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-secondary); }
@@ -155,7 +155,7 @@ button.c-nav__item { width: 100%; border: 0; background: none; font-family: inhe
 <li>
   <button class="c-nav__item" type="button" aria-expanded="false" aria-controls="nav-reports">
     <svg aria-hidden="true">…ChartLine…</svg>Reports<svg class="c-nav__chevron" aria-hidden="true">…ChevronRight…</svg></button>
-  <div class="c-disclosure__panel" id="nav-reports" data-state="closed" inert><div><ul class="c-nav__submenu">…</ul></div></div>
+  <div class="c-collapse" id="nav-reports" data-state="closed" inert><div><ul class="c-nav__submenu">…</ul></div></div>
 </li>
 ```
 
@@ -179,7 +179,7 @@ button.c-nav__item { width: 100%; border: 0; background: none; font-family: inhe
 
 ## Header
 
-**Anatomy**: start (menu button below 1280px; page context or breadcrumb from 768px) · end, pushed right with
+**Anatomy**: start (menu button below 1280px; page context or breadcrumb, which below 640px is the link to the parent) · end, pushed right with
 `margin-left: auto` (context controls, search, panel buttons, help, theme selector; groups may be split by a 1×20px
 `--color-border-subtle` divider).
 
@@ -222,7 +222,8 @@ button.c-nav__item { width: 100%; border: 0; background: none; font-family: inhe
 .c-counter { position: absolute; top: 2px; left: 24px; min-width: 18px; height: 18px; padding-inline: 4px;
   border-radius: 9999px; background: var(--color-accent); color: var(--color-on-accent);
   outline: 2px solid var(--color-background); font-size: 0.75rem; line-height: 18px; font-weight: 600;
-  font-variant-numeric: tabular-nums; text-align: center; }
+  font-variant-numeric: tabular-nums; text-align: center; transition: opacity var(--duration-micro) var(--ease-out); }
+.c-counter[data-empty] { opacity: 0; }  /* at 0: keep the last number while it fades, never `hidden` [MOT-12] */
 ```
 
 ```html

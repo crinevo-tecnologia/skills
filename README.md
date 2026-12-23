@@ -7,7 +7,7 @@ open [Agent Skills](https://agentskills.io) standard.
 
 | Skill | Version | What it does |
 |---|---|---|
-| [crinevo-design](plugins/crinevo-design/skills/crinevo-design/SKILL.md) | 1.1.0 | Opinionated, measurable design system for web interfaces: create, audit and restyle UIs |
+| [crinevo-design](plugins/crinevo-design/skills/crinevo-design/SKILL.md) | 1.2.0 | Opinionated, measurable design system for web interfaces: create, audit and restyle UIs |
 
 ## crinevo-design
 
@@ -125,8 +125,8 @@ may not load it, and a project's own design instructions win. To force it:
 
 | Environment | Status |
 |---|---|
-| Claude Code (plugin) | Tested: version 1.1.0 passed 10 of 10 cases of `claude plugin eval`, 2 runs each (2026-12-22, Claude Opus). Smaller models were not evaluated |
-| Claude (claude.ai upload) | Tested with the 1.0.0 zip: upload accepted, loads on a UI request, stays off on a backend question. The 1.1.0 zip has the same structure |
+| Claude Code (plugin) | Tested: version 1.2.0 passed 11 of 11 cases of `claude plugin eval`, 2 runs each (2026-12-23, Claude Opus). Smaller models were not evaluated |
+| Claude (claude.ai upload) | Tested with the 1.0.0 zip: upload accepted, loads on a UI request, stays off on a backend question. The 1.2.0 zip has the same structure |
 | Codex | Not yet tested — release pending |
 | Other Agent Skills clients | Should work (not tested) |
 
@@ -153,14 +153,15 @@ node --test tests/*.test.mjs
 claude plugin validate --strict ./plugins/crinevo-design
 ```
 
-After changing a recipe, serve the repository root and measure `tests/fixtures/recipes-page.html` as its header says.
+After changing a recipe, run `node .github/scripts/build-components.mjs`, which regenerates the ready-made components, then
+serve the repository root and measure `tests/fixtures/recipes-page.html` as its header says.
 The evaluations spend your own usage:
 
 ```bash
 claude plugin eval ./plugins/crinevo-design --scaffold --allow-tools Bash Write Edit --no-publish
 ```
 
-Releases are tagged per skill (`crinevo-design-v1.1.0`); the release workflow attaches one zip per skill.
+Releases are tagged per skill (`crinevo-design-v1.2.0`); the release workflow attaches one zip per skill.
 
 ## License
 

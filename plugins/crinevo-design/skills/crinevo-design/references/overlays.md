@@ -102,7 +102,7 @@ read it on load, remove it after the exit animation ends.
 :is(.c-sheet__close, .c-dialog__close).c-icon-button > svg { width: 16px; height: 16px; }
 .c-sheet__form { display: flex; flex: 1; flex-direction: column; min-height: 0; }  /* a <form> around body and footer */
 .c-sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 16px;
-  display: flex; flex-direction: column; gap: 20px; }
+  display: flex; flex-direction: column; gap: 20px; --collapse-gap: 20px; }
 .c-sheet__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 80px; padding: 16px; border-top: 1px solid var(--color-border-subtle); }
 .c-sheet__actions { display: flex; gap: 12px; margin-left: auto; }
@@ -153,7 +153,7 @@ body · footer · close X.
 | Title | 18px/600, line-height 1.375, right padding 44 (72 when the processing indicator is present) |
 | Close | 44×44, radius 8, icon 16, 8 from top and right [OVL-14] |
 | Description | 14px, line-height 1.625, `--color-text-secondary`, 8 below title; states the dialog's own task, never the page subtitle [OVL-13] |
-| Body | 20 below the description |
+| Body | 20 below the description; when its content can change, it sits in a `heightTransition()` so the dialog resizes smoothly [MOT-12] |
 | Footer, form | 1px `--color-border-subtle` top; 16 above the line, 16 below it |
 | Footer, confirmation | no separator; 20 below the description |
 | Buttons | right-aligned, gap 8, secondary then primary (primary last) [OVL-07] |
@@ -210,7 +210,7 @@ danger (Trash2): "Delete project", never "Delete" alone [TXT-01, BTN-06].
 | Buttons | Cancel · Delete project | Cancelar · Excluir projeto | Cancelar · Eliminar proyecto |
 | Toast after | Project deleted. | Projeto excluído. | Proyecto eliminado. |
 
-- Width `--dialog-md` 512; layer `--z-confirm`; no footer separator; initial focus on Cancel; outside click does
+- No X here: Cancel is the way out. Width `--dialog-md` 512; layer `--z-confirm`; no footer separator; initial focus on Cancel; outside click does
   not confirm or close [OVL-17]; ESC equals Cancel.
 - While the request runs: action shows LoaderCircle + "Deleting…", close paths blocked [OVL-15]. Success closes the
   dialog and shows the toast; failure keeps it open with an inline danger notice above the footer.
@@ -218,7 +218,7 @@ danger (Trash2): "Delete project", never "Delete" alone [TXT-01, BTN-06].
 
 ## 6. Discard changes
 
-One flow for every dirty sheet or dialog [OVL-10]; no "Keep editing", "Close" or "Cancel" variants.
+One flow for every sheet or dialog with unsaved data (a filter sheet has none: it closes without asking) [OVL-10]; no "Keep editing", "Close" or "Cancel" variants.
 
 | Part | en | pt-BR | es |
 |---|---|---|---|
@@ -324,7 +324,7 @@ them [TIP-01].
 | Trigger | the control itself | Info button with a 44×44 target, icon 16, `aria-label` "About {topic}", `aria-expanded`; negative margins (−14px block, −6px start) leave the icon 8px from its label | wrapper around the control |
 | Size | max `min(320px, 100vw − 32px)`, padding 8/12, 14px | popover 288, padding 12, 14px line-height 1.625 `--color-text-secondary` | max 288, padding 8/12, 12px |
 | Surface | radius 8, 1px `--color-border-subtle`, `--shadow-lg`, offset 8 | popover (section 10), offset 4 | radius 8, 1px `--color-border-subtle`, offset 8 |
-| Layer · motion | `--z-tooltip` · fade 150ms | `--z-popover` · fade + scale 150ms | `--z-hint` · none |
+| Layer · motion | `--z-tooltip` · fade 150ms | `--z-popover` · fade + scale 150ms | `--z-hint` · fade 150ms |
 | Accessibility | `aria-describedby` or the control's name | content focusable; ArrowDown moves focus into it; ESC returns focus | visual only (`aria-hidden`); the same text is in the control's name or `aria-describedby` |
 
 - Disabled controls that need a hint use `aria-disabled="true"` (stays focusable) instead of `disabled`, or a
@@ -334,6 +334,7 @@ them [TIP-01].
 .c-tooltip { position: fixed; z-index: var(--z-tooltip); max-width: min(320px, calc(100vw - 32px)); padding: 8px 12px;
   border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-background);
   box-shadow: var(--shadow-lg); font-size: 0.875rem; line-height: 1.25rem; animation: c-fade-in var(--duration-micro) var(--ease-out); }
+.c-tooltip[data-state="closed"] { animation: c-fade-out var(--duration-micro) var(--ease-out) forwards; }
 ```
 
 ## 12. Toast
@@ -343,6 +344,9 @@ them [TIP-01].
   gap: 8px; width: min(448px, 100% - 32px); translate: -50% 0; }
 .c-toast { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 16px; border: 1px solid var(--color-success-border);
   border-radius: var(--radius-surface); background: var(--color-status-surface); box-shadow: var(--shadow-lg); }
+.c-toast { animation: c-toast-in var(--duration-state) var(--ease-out); }
+.c-toast[data-state="closed"] { animation: c-toast-out var(--duration-state) var(--ease-out) forwards; }
+@keyframes c-toast-in { from { opacity: 0; translate: 0 -8px; } }  @keyframes c-toast-out { to { opacity: 0; translate: 0 -8px; } }
 .c-toast > svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--color-success); }  /* other tones: same pattern */
 .c-toast__text { flex: 1; min-width: 0; padding-block: 8px; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
 ```
@@ -351,6 +355,8 @@ them [TIP-01].
 - Duration 4s; +2s with a description; +4s with an action ("Undo", "View project"); timer pauses on hover and focus.
 - `.c-toasts` is mounted empty with the page as the polite live region, and each toast is added inside it; a danger toast
   carries its own `role="alert"` [A11Y-08].
+- Leaving, by time or by X: exit first, then the others glide up [MOT-12]. `toast()` in [component-parts.md](component-parts.md) §4
+  does all of this.
 - Always a close button: 44×44 target, icon 16, accessible name "Close" [TST-03].
 - Surface: max-width 448, radius 12, `--color-status-surface`, 1px border in the tone's `-border` token, padding
   12/16, icon 16 in the tone color (CircleCheck, Info, TriangleAlert), title 14px/500 `--color-text`, description

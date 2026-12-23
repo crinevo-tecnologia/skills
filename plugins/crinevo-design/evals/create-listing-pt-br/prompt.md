@@ -4,6 +4,7 @@ description: Portuguese conversation; UI text in Portuguese; listing recipe appl
 tags: [create, listing, pt-br]
 runs: 2
 max_turns: 15
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 

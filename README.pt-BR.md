@@ -7,7 +7,7 @@ com o padrão aberto [Agent Skills](https://agentskills.io).
 
 | Skill | Versão | O que faz |
 |---|---|---|
-| [crinevo-design](plugins/crinevo-design/skills/crinevo-design/SKILL.md) | 1.1.0 | Design system opinativo e mensurável para interfaces web: cria, audita e reestrutura telas |
+| [crinevo-design](plugins/crinevo-design/skills/crinevo-design/SKILL.md) | 1.2.0 | Design system opinativo e mensurável para interfaces web: cria, audita e reestrutura telas |
 
 ## crinevo-design
 
@@ -126,8 +126,8 @@ interface pode não acioná-la, e as instruções de design do próprio projeto 
 
 | Ambiente | Situação |
 |---|---|
-| Claude Code (plugin) | Testado: a versão 1.1.0 passou em 10 de 10 casos do `claude plugin eval`, com 2 execuções cada (22/12/2026, Claude Opus). Modelos menores não foram avaliados |
-| Claude (upload no claude.ai) | Testado com o zip da 1.0.0: upload aceito, aciona em pedido de interface, não aciona em pergunta de backend. O zip da 1.1.0 tem a mesma estrutura |
+| Claude Code (plugin) | Testado: a versão 1.2.0 passou em 11 de 11 casos do `claude plugin eval`, com 2 execuções cada (23/12/2026, Claude Opus). Modelos menores não foram avaliados |
+| Claude (upload no claude.ai) | Testado com o zip da 1.0.0: upload aceito, aciona em pedido de interface, não aciona em pergunta de backend. O zip da 1.2.0 tem a mesma estrutura |
 | Codex | Ainda não testado — release pendente |
 | Outros clientes de Agent Skills | Deve funcionar (não testado) |
 
@@ -154,14 +154,15 @@ node --test tests/*.test.mjs
 claude plugin validate --strict ./plugins/crinevo-design
 ```
 
-Depois de mudar uma receita, sirva a raiz do repositório e meça `tests/fixtures/recipes-page.html` como o cabeçalho dela
+Depois de mudar uma receita, rode `node .github/scripts/build-components.mjs`, que regenera os componentes prontos, depois
+sirva a raiz do repositório e meça `tests/fixtures/recipes-page.html` como o cabeçalho dela
 explica. As avaliações consomem o seu próprio uso:
 
 ```bash
 claude plugin eval ./plugins/crinevo-design --scaffold --allow-tools Bash Write Edit --no-publish
 ```
 
-As releases têm tag por skill (`crinevo-design-v1.1.0`); o workflow de release anexa um zip por skill.
+As releases têm tag por skill (`crinevo-design-v1.2.0`); o workflow de release anexa um zip por skill.
 
 ## Licença
 
